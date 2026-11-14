@@ -24,8 +24,12 @@ class ReminderReceiver:BroadcastReceiver(){
     fun action(name:String)=PendingIntent.getBroadcast(context,0,Intent(context,ReminderReceiver::class.java).setAction(name).setData(Uri.parse("rotam://$name/$id")).putExtra("id",id).putExtra("uid",p.uid).putExtra("signature",ReminderPolicy.signature(p)).putExtra("eventToken",token),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     val open=PendingIntent.getActivity(context,0,Intent(context,MainActivity::class.java).setData(Uri.parse("rotam://plan/$id")).putExtra("planId",id),PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     val body=ReminderPolicy.body(p,event)
-    val n=NotificationCompat.Builder(context,Notifications.CHANNEL_REMINDERS).setSmallIcon(R.drawable.ic_notification).setContentTitle(p.title).setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(open).setDeleteIntent(action("dismiss")).setAutoCancel(true).setOnlyAlertOnce(false).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setCategory(NotificationCompat.CATEGORY_REMINDER).addAction(0,"Başladım",action("started")).addAction(0,"Tamamladım",action("done")).addAction(0,"Biraz sonra",action("snooze")).build()
-    c.scheduler.deliver(p,token,event,intent.getLongExtra("at",0)){context.getSystemService(NotificationManager::class.java).notify("plan:$id",0,n)}
+    val n=NotificationCompat.Builder(context,Notifications.CHANNEL_REMINDERS).setSmallIcon(R.drawable.ic_notification).setContentTitle(p.title).setContentText(body).setStyle(NotificationCompat.BigTextStyle().bigText(body)).setContentIntent(open).setDeleteIntent(action("dismiss")).setAutoCancel(true).setOnlyAlertOnce(false).setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setCategory(NotificationCompat.CATEGORY_REMINDER)
+    val reviewing=event in setOf("after","last","checkin")||(event=="time"&&p.startTime==null&&p.endTime!=null)
+    if(reviewing)n.addAction(0,"Tamamladım",action("done")).addAction(0,"Durumu bildir",open)
+    else n.addAction(0,"Planı aç",open)
+    n.addAction(0,"Biraz sonra",action("snooze"))
+    c.scheduler.deliver(p,token,event,intent.getLongExtra("at",0)){context.getSystemService(NotificationManager::class.java).notify("plan:$id",0,n.build())}
    }
   }
   c.scheduler.rescheduleAll()

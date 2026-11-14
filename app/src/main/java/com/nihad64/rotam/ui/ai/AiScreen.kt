@@ -50,7 +50,7 @@ import java.util.Locale
  }
  DisposableEffect(context){var engine:TextToSpeech?=null;engine=TextToSpeech(context){status->if(status==TextToSpeech.SUCCESS){val result=engine?.setLanguage(Locale.forLanguageTag("tr-TR"));ttsReady=result!=TextToSpeech.LANG_MISSING_DATA&&result!=TextToSpeech.LANG_NOT_SUPPORTED}};tts=engine;onDispose{engine?.stop();engine?.shutdown()}}
  Column(Modifier.fillMaxSize().imePadding().padding(horizontal=24.dp)) {
-  PageHeader(if(selectedPlan)"Planı düzenle"else"Plan ekle",onBack=onBack,action={TextButton(onClick=onManual){Text("Kendin oluştur")}})
+  PageHeader(if(selectedPlan)"Planı düzenle"else if(vm.routineMode.collectAsStateWithLifecycle().value)"Rutin oluştur"else"Plan ekle",onBack=onBack,action={TextButton(onClick=onManual){Text("Kendin oluştur",color=Accent)}})
   Row(verticalAlignment=Alignment.CenterVertically) {
    Icon(Icons.Outlined.Shield,null,Modifier.size(16.dp),tint=SubtleText)
    Text("Mesajların Gemini’ye gönderilir.",style=MaterialTheme.typography.bodySmall,color=SubtleText,modifier=Modifier.weight(1f).padding(start=6.dp))

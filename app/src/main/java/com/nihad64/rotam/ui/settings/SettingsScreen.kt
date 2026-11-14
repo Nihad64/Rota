@@ -50,6 +50,7 @@ import com.nihad64.rotam.ui.theme.*
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit) {
+    var reportText by rememberSaveable { mutableStateOf("") }
     var page by rememberSaveable { mutableStateOf<String?>(null) }
     LaunchedEffect(page){vm.message.value=null}
     BackHandler(page!=null){page=null}
@@ -223,8 +224,9 @@ fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit)
         }
         if(page=="Sorun bildir") {
             Text("Sorunu anlatırken ne yaptığını, ne beklediğini ve gördüğün hata mesajını ekle. Hesap şifreni veya giriş kodunu paylaşma.",color=SubtleText)
-            PrimaryButton("Sorun metnini paylaş",{
-                val intent=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"Rotam ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\nAndroid ${Build.VERSION.RELEASE}\n\nYaptığım işlem:\nBeklediğim sonuç:\nGördüğüm sorun:")
+            RotamField(reportText,{reportText=it.take(4000)},"Karşılaştığın sorun",Modifier.fillMaxWidth(),singleLine=false,minLines=5)
+            PrimaryButton("Paylaşmadan önce gözden geçir",{
+                val intent=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"Rotam ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\nAndroid ${Build.VERSION.RELEASE}\n\n${reportText.trim()}")
                 ctx.startActivity(Intent.createChooser(intent,"Sorunu paylaş"))
             })
         }

@@ -19,8 +19,8 @@ class ReminderPolicyTest {
   val legacy=Plan(title="İş",date="2026-11-12",startTime="14:00",endTime="22:00",category="is")
   assertEquals(ReminderPolicy.Mode.OFF,ReminderPolicy.mode(legacy));assertTrue(ReminderPolicy.events(legacy,settings).isEmpty())
   val events=ReminderPolicy.events(auto(legacy),settings)
-  assertEquals(listOf("2026-11-12T13:40","2026-11-12T14:00","2026-11-12T22:30","2026-11-13T18:00"),events.map{it.at.toString()})
-  assertEquals("2026-11-12T13:30",ReminderPolicy.events(auto(legacy.copy(category="randevu")),settings).first().at.toString())
+  assertEquals(listOf("2026-11-12T13:45","2026-11-12T14:00","2026-11-12T22:30","2026-11-13T18:00"),events.map{it.at.toString()})
+  assertEquals("2026-11-12T13:45",ReminderPolicy.events(auto(legacy.copy(category="randevu")),settings).first().at.toString())
  }
  @Test fun untimedPlanGetsCheckInWithoutInventingPlanTimeAndStopsAfterFinalFollowUp(){
   val p=auto(Plan(title="10 sayfa oku",date="2026-11-12"));val events=ReminderPolicy.events(p,settings)

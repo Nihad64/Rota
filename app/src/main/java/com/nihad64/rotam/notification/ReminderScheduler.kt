@@ -97,7 +97,7 @@ class ReminderScheduler(private val context:Context,private val repo:PlanReposit
   prefs.getStringSet("scheduled",emptySet()).orEmpty().mapNotNull{it.toLongOrNull()}.forEach{cancel(it)}
   prefs.edit().clear().commit();error.value=null
  }
- suspend fun rescheduleAll()=lock.withLock{
+ suspend fun rescheduleAll()=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){lock.withLock{
   com.nihad64.rotam.widget.TodayWidget.refresh(context)
   val today=Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault()).toLocalDate();repo.ensure(today,today.plusDays(400));val s=settings.current()
   val pending=repo.pendingBetween(LocalDate.of(1970,1,1),today.plusDays(400))
@@ -108,5 +108,5 @@ class ReminderScheduler(private val context:Context,private val repo:PlanReposit
   val until=clock()+14*86400000L
   pending.mapNotNull{target(it,s,pending)}.filter{it.at<=until}.sortedBy{it.at}.take(100).forEach{install(it)}
   if(error.value==null)prefs.edit().remove("last_error").apply()
- }
+ }}
 }

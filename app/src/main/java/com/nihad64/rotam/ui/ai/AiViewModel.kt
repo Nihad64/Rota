@@ -38,6 +38,12 @@ class AiViewModel(private val c:AppContainer):ViewModel(){
    persist();generation++;request?.cancel();restoring?.cancel();owner=uid;draftWritable=false;pendingInput="";editingPlanId=null;planningDate=null;editingSelection.value=false;memoryError.value=null;_state.value=AiState();loadDraft()
   }}}
  }
+ val routineMode=MutableStateFlow(false)
+ fun beginNewConversation(){
+  val st=state.value
+  val suggestions=st.messages.flatMap{m->m.suggestions.indices.map{it in m.added}}
+  if(!st.loading&&!st.applying&&!st.restoring&&st.input.isBlank()&&suggestions.isNotEmpty()&&suggestions.all{it}){generation++;pendingInput="";_state.value=AiState(restoring=false);persist()}
+ }
  fun setEditingPlan(id:Long?){editingPlanId=id;editingSelection.value=id!=null}
  private var planningDate:LocalDate?=null
  fun setPlanningDate(date:LocalDate?){planningDate=date}
@@ -51,7 +57,8 @@ class AiViewModel(private val c:AppContainer):ViewModel(){
   request=viewModelScope.launch{try{try{drafts.flush(who)}catch(e:Exception){throw GeminiException("Metin cihazda taslak olarak saklanamadı. Boş alanı kontrol et; metnin ekranda korunuyor.",e)};check(c.account.account.value?.uid==who);val cfg=c.settings.current()
    val date=if(cfg.aiContextVersion>=2)PlanSearch.period(text)else null
    val ctx=if(editingPlanId!=null)listOfNotNull(c.planRepo.byId(editingPlanId!!)?.takeUnless{it.isDeleted})else if(cfg.sharePlans)c.planRepo.range(date?.from?:LocalDate.now().minusDays(1),date?.to?:LocalDate.now().plusDays(14)).take(150)else emptyList()
-   val history=state.value.messages.filter{!it.isError}.map{it.isUser to it.text}
+   val history=state.value.messages.filter{!it.isError}.map{it.isUser to it.text}.toMutableList()
+   if(routineMode.value&&history.isNotEmpty()){val last=history.last();history[history.lastIndex]=last.first to (last.second+"\nBu isteği rutin olarak oluşturmak istiyorum. Tekrar günleri eksikse sor, varsayma.")}
    val local=if(PlanSearch.localQuestion(text))PlanSearch.search(text,c.planRepo.observeAll().first()).answer else null
    val r=if(local!=null)AiReply(local,emptyList())else c.gemini.ask(history,ctx,planningDate,who);if(owner!=who||turn!=generation)return@launch;pendingInput="";_state.update{it.copy(messages=it.messages+ChatMessage(id++,false,r.text,r.suggestions,memories=r.memories))}
   }catch(e:kotlinx.coroutines.CancellationException){throw e}catch(e:Exception){if(owner!=who||turn!=generation)return@launch;_state.update{it.copy(input=if(it.input.isBlank())text else it.input,messages=it.messages+ChatMessage(id++,false,if(e is GeminiException)e.message.orEmpty()else"Bağlantı kurulamadı. İnternetini kontrol edip yeniden dene.",isError=true))}}finally{if(owner==who&&turn==generation){_state.update{it.copy(loading=false)};persist()}}}

@@ -38,7 +38,7 @@ object ReminderPolicy {
   val day=LocalDate.parse(p.date);val start=PlanTime.start(p);val end=PlanTime.end(p)
   val raw=mutableListOf<Event>()
   if(start!=null){
-   val lead=when(p.category){"randevu"->30L;"is"->20L;"spor"->15L;else->10L}
+   val lead=15L
    raw+=Event("before",start.minusMinutes(lead));raw+=Event("time",start)
    raw+=Event("after",(end?:start.plusMinutes(30)).plusMinutes(30),true)
   }else if(end!=null){raw+=Event("before",end.minusMinutes(30));raw+=Event("time",end);raw+=Event("after",end.plusHours(2),true)}

@@ -33,8 +33,9 @@ import com.nihad64.rotam.ui.theme.*
 import org.json.JSONObject
 import java.time.LocalDate
 
-@OptIn(ExperimentalLayoutApi::class,ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class,ExperimentalMaterial3Api::class,ExperimentalFoundationApi::class)
 @Composable fun NewPlanScreen(vm:NewPlanViewModel,onClose:()->Unit,onDuplicate:(Long)->Unit={}){
+ val detailsAnchor=remember{BringIntoViewRequester()}
  val focus=LocalFocusManager.current;val keyboard=LocalSoftwareKeyboardController.current
  val s by vm.state.collectAsStateWithLifecycle();val goals by vm.goals.collectAsStateWithLifecycle();val templates by vm.templates.collectAsStateWithLifecycle()
  var exit by remember{mutableStateOf(false)};var deleting by remember{mutableStateOf(false)}
@@ -51,19 +52,20 @@ import java.time.LocalDate
    if(s.restored&&!s.editing)Text("Kaydetmediğin taslak geri geldi.",color=SubtleText,style=MaterialTheme.typography.bodySmall)
    RotamField(s.plan.title,{vm.change{p->p.copy(title=it)}},"Plan adı",Modifier.fillMaxWidth(),singleLine=false,minLines=1)
    RotamCard(Modifier.fillMaxWidth()){TimingFields(s.plan){vm.change(it)}}
-   DetailRow("Kategori",s.plan.categoryEnum.label){categoryPicker=!categoryPicker}
+   DetailRow("Kategori",s.plan.categoryEnum.label,expanded=categoryPicker){categoryPicker=!categoryPicker}
    if(categoryPicker)FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){Category.entries.forEach{cat->SelectChip(cat.label,s.plan.category==cat.key,{vm.change{it.copy(category=cat.key)};categoryPicker=false})}}
    HorizontalDivider(color=Outline)
-   DetailRow("Tekrar",RepeatType.fromKey(s.plan.repeatType).label){repeats=!repeats}
+   DetailRow("Tekrar",RepeatType.fromKey(s.plan.repeatType).label,expanded=repeats){repeats=!repeats}
    if(repeats){
     if(s.editing&&s.plan.seriesId!=0L){Text("Değişiklik hangi günlere uygulansın?",style=MaterialTheme.typography.titleMedium);FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){EditScope.entries.filter{it!=EditScope.ALL}.forEach{SelectChip(it.label,s.scope==it,{vm.scope(it)})}}}
     RepeatFields(s.plan,enabled=!s.editing||s.plan.seriesId==0L||s.scope!=EditScope.THIS){vm.change(it)}
    }
-   DetailRow("Hatırlatma",when(ReminderPolicy.mode(s.plan)){ReminderPolicy.Mode.AUTO->"Otomatik";ReminderPolicy.Mode.CUSTOM->"Seçtiğin saatte";ReminderPolicy.Mode.OFF->"Kapalı"}){reminders=!reminders}
+   DetailRow("Hatırlatma",when(ReminderPolicy.mode(s.plan)){ReminderPolicy.Mode.AUTO->"Otomatik";ReminderPolicy.Mode.CUSTOM->"Seçtiğin saatte";ReminderPolicy.Mode.OFF->"Kapalı"},expanded=reminders){reminders=!reminders}
    if(reminders)ReminderFields(s.plan){vm.change(it)}
-   DetailRow("Not ve adımlar",if(extra.optString("note").isBlank()&&extra.optString("subtasks").isBlank())"İsteğe bağlı"else"Ayrıntıları gör"){details=!details}
+   DetailRow("Not ve adımlar",if(extra.optString("note").isBlank()&&extra.optString("subtasks").isBlank())"İsteğe bağlı"else"Ayrıntıları gör",expanded=details){details=!details}
    if(details){
-    RotamField(extra.optString("note"),{vm.extra("note",it)},"Not",Modifier.fillMaxWidth(),singleLine=false)
+    LaunchedEffect(Unit){kotlinx.coroutines.delay(100);detailsAnchor.bringIntoView()}
+    RotamField(extra.optString("note"),{vm.extra("note",it)},"Not",Modifier.fillMaxWidth().bringIntoViewRequester(detailsAnchor),singleLine=false)
     RotamField(extra.optString("subtasks"),{vm.extra("subtasks",it)},"Adımlar · her satıra bir tane",Modifier.fillMaxWidth(),singleLine=false)
     CategoryFields(s.plan,vm::extra)
     if(goals.isNotEmpty()){Text("Hedef bağlantısı",style=MaterialTheme.typography.titleMedium);FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){SelectChip("Yok",s.plan.goalId==null,{vm.change{it.copy(goalId=null)}});goals.forEach{g->SelectChip(g.title,s.plan.goalId==g.id,{vm.change{it.copy(goalId=g.id)}})}}}
@@ -105,7 +107,7 @@ import java.time.LocalDate
  val motion=rememberMotionEnabled()
  Text("Zaman",style=MaterialTheme.typography.titleMedium)
  DetailRow("Gün",TrFormat.full(LocalDate.parse(p.date))){dateTarget="date"}
- DetailRow("Saat",if(expanded)"Saat seçenekleri"else PlanTime.label(p)){expanded=!expanded}
+ DetailRow("Saat",if(expanded)"Saat seçenekleri"else PlanTime.label(p),expanded=expanded){expanded=!expanded}
  AnimatedVisibility(expanded,enter=expandVertically(tween(if(motion)180 else 0))+fadeIn(tween(if(motion)180 else 0)),exit=shrinkVertically(tween(if(motion)160 else 0))+fadeOut(tween(if(motion)160 else 0))){
   Column{
    DetailRow("Başlangıç",p.startTime?:"Saat yok"){timeTarget="start"}

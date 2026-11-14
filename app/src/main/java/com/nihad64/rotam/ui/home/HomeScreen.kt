@@ -23,8 +23,9 @@ import com.nihad64.rotam.ui.TrFormat
 import com.nihad64.rotam.ui.components.*
 import com.nihad64.rotam.ui.theme.*
 import java.util.Locale
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable fun HomeScreen(vm:HomeViewModel,onNewPlan:()->Unit,onEdit:(Long)->Unit,onFocus:(Long)->Unit,onSearch:()->Unit,onStats:()->Unit,onSettings:()->Unit,onPostpone:(Long)->Unit={onEdit(it)}){
- val s by vm.state.collectAsStateWithLifecycle();val hero=s.hero
+ val s by vm.state.collectAsStateWithLifecycle();var reviewDismissed by remember{mutableStateOf(false)};var expandTomorrow by remember{mutableStateOf(false)}
  LazyColumn(Modifier.fillMaxSize().testTag("home-list"),contentPadding=PaddingValues(start=24.dp,end=24.dp,top=18.dp,bottom=32.dp),verticalArrangement=Arrangement.spacedBy(24.dp)){
   item{Row(verticalAlignment=Alignment.CenterVertically){Icon(painterResource(R.drawable.rotam_mark_vector),"Rotam",Modifier.width(30.dp).height(34.dp),tint=Color.Unspecified);Text("rotam",fontSize=25.sp,fontWeight=FontWeight.Medium,modifier=Modifier.padding(start=8.dp).weight(1f));IconButton(onClick=onSearch){Icon(Icons.Outlined.Search,"Planlarda ara",tint=SubtleText)}}}
   item {
@@ -40,36 +41,37 @@ import java.util.Locale
     }
    }
   }
-  item{Column{if(hero!=null)HeroPlan(hero,s.label(hero),{onEdit(hero.id)})else if(s.missed.isEmpty())Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart=32.dp,topEnd=32.dp,bottomStart=32.dp,bottomEnd=70.dp)).background(Brush.linearGradient(listOf(HeroSurface,Surface))).padding(26.dp),verticalArrangement=Arrangement.spacedBy(18.dp)){
+  item{Column{Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart=32.dp,topEnd=32.dp,bottomStart=32.dp,bottomEnd=70.dp)).background(Brush.linearGradient(listOf(HeroSurface,Surface))).padding(26.dp),verticalArrangement=Arrangement.spacedBy(18.dp)){
    Row(verticalAlignment=Alignment.CenterVertically){Diamond();Spacer(Modifier.width(10.dp));Text("BİRLİKTE PLANLAYALIM",color=SubtleText,style=MaterialTheme.typography.labelMedium)}
-   Text(if(s.total>0)"Yeni bir şeye yer aç." else if(s.hasAnyPlans)"Bugününe bir plan ekleyelim."else "İlk planını birlikte oluşturalım.",color=Primary,style=MaterialTheme.typography.headlineMedium)
+   Text("Planını yaz veya söyle.",color=Primary,style=MaterialTheme.typography.headlineMedium)
    Text("Yaz veya söyle. Eklenmeden önce sen onayla.",color=SubtleText,style=MaterialTheme.typography.bodyMedium)
    PrimaryButton("Plan ekle",onNewPlan,icon=Icons.Outlined.ArrowForward)
   }
   if(s.activeId!=null)TextButton(onClick={onFocus(s.activeId!!)}){Text("Açık odak oturumuna dön")}
-  PendingPlanDeck(s.missed,vm,onPostpone,24.dp)
+
   }}
-  item{SectionTitle(if(hero!=null)"Günün devamı"else"Günün akışı",trailing={TextButton(onClick=onNewPlan){Icon(Icons.Outlined.AddCircleOutline,null,Modifier.size(18.dp));Spacer(Modifier.width(6.dp));Text("Plan ekle",color=SubtleText)}})}
-  val visible=s.todayPlans.filter{it.uid!=hero?.uid&&!s.missed.any{m->m.uid==it.uid}}
+  item{SectionTitle("Bugün")}
+  if(s.missed.isNotEmpty())item{TextButton(onClick={reviewDismissed=false}){Text("Yanıtını bekleyen ${s.missed.size} plan",color=Accent)}}
+  val visible=s.todayPlans.filter{!it.isCompleted&&!it.isSkipped&&!s.missed.any{m->m.uid==it.uid}}
   val timed=visible.filter{it.startTime!=null||it.endTime!=null}
-  items(timed,key={it.uid}){p->PlanCard(p,{vm.toggle(p)},{onEdit(p.id)})}
+  items(timed,key={it.uid}){p->Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
+   val start=PlanTime.start(p);val end=PlanTime.end(p)
+   val target=if(start!=null&&start>s.now)start else end?.takeIf{it>s.now}
+   if(target!=null){val minutes=java.time.Duration.between(s.now,target).toMinutes().coerceAtLeast(0);Text((if(target==start)"Başlamasına "else "Bitmesine ")+(if(minutes>=60)"${minutes/60} sa ${minutes%60} dk"else "$minutes dk"),color=Accent,style=MaterialTheme.typography.labelMedium)}
+   PlanCard(p,{vm.toggle(p)},{onEdit(p.id)})
+  }}
   val untimed=visible.filter{it.startTime==null&&it.endTime==null}
   if(untimed.isNotEmpty())item{Text("BUGÜN İÇİNDE",style=MaterialTheme.typography.labelSmall,color=SubtleText,letterSpacing=1.5.sp)}
   items(untimed,key={it.uid}){p->PlanCard(p,{vm.toggle(p)},{onEdit(p.id)})}
+  item{SectionTitle("Yarın")}
+  if(s.tomorrowPlans.isEmpty())item{Text("Yarın için henüz plan yok.",color=SubtleText)}
+  items(s.tomorrowPlans.take(if(expandTomorrow)Int.MAX_VALUE else 3),key={"tomorrow-${it.uid}"}){p->PlanCard(p,{onEdit(p.id)},{onEdit(p.id)})}
+  if(s.tomorrowPlans.size>3)item{TextButton(onClick={expandTomorrow=!expandTomorrow}){Text(if(expandTomorrow)"Daha az göster"else "${s.tomorrowPlans.size-3} planın daha var",color=Accent)}}
 
  }
+ if(s.missed.isNotEmpty()&&!reviewDismissed)ModalBottomSheet(onDismissRequest={reviewDismissed=true},containerColor=Surface,contentColor=Primary){Column(Modifier.verticalScroll(rememberScrollState()).padding(24.dp)){
+  PendingPlanDeck(s.missed,vm,{reviewDismissed=true;onPostpone(it)})
+  TextButton(onClick={reviewDismissed=true}){Text("Daha sonra",color=Accent)}
+ }}
 }
-@Composable private fun HeroPlan(p:Plan,label:String,edit:()->Unit){
- val density=LocalDensity.current
- val shape=GenericShape{size,_->val w=size.width;val h=size.height;val r=with(density){40.dp.toPx()};val notch=with(density){90.dp.toPx()};moveTo(r,0f);lineTo(w-r,0f);quadraticBezierTo(w,0f,w,r);lineTo(w,h-notch-with(density){28.dp.toPx()});quadraticBezierTo(w,h-notch,w-with(density){32.dp.toPx()},h-notch);cubicTo(w-notch,h-notch,w-notch,h-with(density){50.dp.toPx()},w-notch,h-with(density){36.dp.toPx()});quadraticBezierTo(w-notch,h,w-notch-with(density){36.dp.toPx()},h);lineTo(r,h);quadraticBezierTo(0f,h,0f,h-r);lineTo(0f,r);quadraticBezierTo(0f,0f,r,0f);close()}
- Box(Modifier.fillMaxWidth()){
-  Column(Modifier.fillMaxWidth().heightIn(min=230.dp).clip(shape).background(Brush.linearGradient(listOf(SurfaceVariant,Surface))).clickable(onClick=edit).padding(26.dp).padding(end=66.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-   Row(verticalAlignment=Alignment.CenterVertically){Diamond();Spacer(Modifier.width(10.dp));Text(label,color=SubtleText,style=MaterialTheme.typography.labelMedium,letterSpacing=1.3.sp)}
-   Text(p.title,fontSize=28.sp,lineHeight=33.sp,fontWeight=FontWeight.SemiBold,modifier=Modifier.padding(top=4.dp),maxLines=4)
-   Text(PlanTime.label(p),color=SubtleText,style=MaterialTheme.typography.bodyLarge);Text(p.categoryEnum.label,color=SubtleText,style=MaterialTheme.typography.bodyMedium);Spacer(Modifier.height(12.dp))
-  }
-  FilledIconButton(onClick=edit,modifier=Modifier.align(Alignment.BottomEnd).padding(end=5.dp,bottom=8.dp).size(60.dp),colors=IconButtonDefaults.filledIconButtonColors(containerColor=Primary,contentColor=Background)){Icon(Icons.Outlined.NorthEast,"Plan ayrıntılarını aç",Modifier.size(26.dp))}
- }
-}
-
 @Composable fun RotamLogo(size:Dp=40.dp) { Icon(painterResource(R.drawable.rotam_mark_vector),"Rotam",Modifier.size(size),tint=Color.Unspecified) }
