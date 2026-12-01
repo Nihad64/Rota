@@ -19,23 +19,23 @@ class ReminderPolicyTest {
   val legacy=Plan(title="İş",date="2026-11-12",startTime="14:00",endTime="22:00",category="is")
   assertEquals(ReminderPolicy.Mode.OFF,ReminderPolicy.mode(legacy));assertTrue(ReminderPolicy.events(legacy,settings).isEmpty())
   val events=ReminderPolicy.events(auto(legacy),settings)
-  assertEquals(listOf("2026-11-12T13:45","2026-11-12T14:00","2026-11-12T22:30","2026-11-13T18:00"),events.map{it.at.toString()})
-  assertEquals("2026-11-12T13:45",ReminderPolicy.events(auto(legacy.copy(category="randevu")),settings).first().at.toString())
+  assertEquals(listOf("2026-11-12T14:00"),events.map{it.at.toString()})
+  assertEquals("2026-11-12T14:00",ReminderPolicy.events(auto(legacy.copy(category="randevu")),settings).first().at.toString())
  }
  @Test fun untimedPlanGetsCheckInWithoutInventingPlanTimeAndStopsAfterFinalFollowUp(){
   val p=auto(Plan(title="10 sayfa oku",date="2026-11-12"));val events=ReminderPolicy.events(p,settings)
-  assertNull(p.startTime);assertNull(p.endTime);assertEquals(2,events.size)
-  assertEquals(listOf("2026-11-12T19:00","2026-11-13T18:00"),events.map{it.at.toString()})
+  assertNull(p.startTime);assertNull(p.endTime);assertEquals(1,events.size)
+  assertEquals(listOf("2026-11-12T19:00"),events.map{it.at.toString()})
   assertTrue(ReminderPolicy.events(ReminderPolicy.markStarted(p),settings).isEmpty())
   assertTrue(ReminderPolicy.events(p.copy(isCompleted=true),settings).isEmpty());assertTrue(ReminderPolicy.events(p.copy(isSkipped=true),settings).isEmpty())
  }
  @Test fun quietHoursCoalesceStagesAndKnownWorkMovesCheckIn(){
   val p=auto(Plan(title="Kitap",date="2026-11-12",startTime="23:30",endTime="23:45"))
   val events=ReminderPolicy.events(p,Settings())
-  assertEquals("2026-11-13T08:00",events.first().at.toString());assertEquals(events.size,events.map{it.at}.distinct().size)
+  assertEquals("2026-11-12T23:30",events.first().at.toString());assertEquals(events.size,events.map{it.at}.distinct().size)
   val untimed=auto(Plan(title="Oku",date="2026-11-12"))
   val work=Plan(title="İş",date=untimed.date,startTime="14:00",endTime="22:00",category="is")
-  assertEquals("2026-11-12T22:15",ReminderPolicy.events(untimed,settings,listOf(work)).first().at.toString())
+  assertEquals("2026-11-12T19:00",ReminderPolicy.events(untimed,settings,listOf(work)).first().at.toString())
  }
  @Test fun oldCustomIsSingleAndStartedMarkerIsSpecificToSchedule(){
   val p=Plan(title="Görüşme",date="2026-11-12",startTime="10:00",reminderEnabled=true,reminderMinutes=5)
@@ -44,6 +44,6 @@ class ReminderPolicyTest {
   assertFalse(ReminderPolicy.started(started.copy(date="2026-11-13")))
   assertFalse(ReminderPolicy.started(PlanOutcome.fresh(started)))
   assertEquals(ReminderPolicy.signature(p),ReminderPolicy.signature(p.copy(title="Yeni başlık",focusSeconds=300)))
-  assertEquals(LocalDateTime.parse("2026-11-13T08:00"),ReminderPolicy.quietAdjusted(LocalDateTime.parse("2026-11-12T23:30"),Settings()))
+  assertEquals(LocalDateTime.parse("2026-11-12T23:30"),ReminderPolicy.quietAdjusted(LocalDateTime.parse("2026-11-12T23:30"),Settings()))
  }
 }

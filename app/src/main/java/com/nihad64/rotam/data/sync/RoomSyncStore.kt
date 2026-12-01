@@ -5,11 +5,12 @@ import android.util.AtomicFile
 import androidx.room.withTransaction
 import com.nihad64.rotam.data.backup.*
 import com.nihad64.rotam.data.db.AppDatabase
+import com.nihad64.rotam.data.repository.materialized
 import org.json.JSONObject
 import java.io.File
 
 class RoomSyncStore(private val context:Context,private val db:AppDatabase,private val ownerUid:String?=null,private val allowed:()->Boolean={true}):SyncLocalStore {
- private suspend fun data(allMemory:Boolean=false)=BackupData(db.planDao().all(),db.goalDao().all(),db.seriesDao().all(),db.memoryDao().all().filter{allMemory||(it.cloudApproved&&(ownerUid==null||it.ownerUid==ownerUid))})
+ private suspend fun data(allMemory:Boolean=false)=BackupData(db.planDao().all(),db.goalDao().all(),db.seriesDao().all(),db.memoryDao().all().filter{allMemory||(it.cloudApproved&&(ownerUid==null||it.ownerUid==ownerUid))},db.goalRecordDao().all())
  override suspend fun records()=db.withTransaction{check(allowed());CloudRecords.encode(data())}
  override suspend fun applyIfUnchanged(expected:Map<RecordKey,CloudRecord>,incoming:Map<RecordKey,CloudRecord>):Boolean {
   check(allowed())
@@ -27,10 +28,12 @@ class RoomSyncStore(private val context:Context,private val db:AppDatabase,priva
     val old=db.memoryDao().byUid(m.uid)
     check(old==null||(old.ownerUid==m.ownerUid&&(old.cloudApproved||old==m))){"Cihazda özel tutulan hafıza kaydı korunuyor. Önce Gizlilik bölümündeki paylaşımını kontrol et."}
    }
-   db.planDao().clear();db.seriesDao().clear();db.goalDao().clear();db.memoryDao().clearCloudApproved(ownerUid)
+   db.planDao().clear();db.seriesDao().clear();db.goalDao().clear();db.memoryDao().clearCloudApproved(ownerUid);db.goalRecordDao().clear()
    decoded.goals.forEach{db.goalDao().insert(it)}
+   val ledger=com.nihad64.rotam.data.repository.GoalGraph.materialized(decoded.goals,decoded.plans,decoded.goalRecords)
+   ledger.forEach{db.goalRecordDao().save(it)}
    decoded.series.forEach{db.seriesDao().insert(it)}
-   check(db.planDao().insertAll(decoded.plans).all{it>0}){"Bir kayıt eklenemedi; işlem geri alındı."}
+   check(db.planDao().insertAll(decoded.plans.map{com.nihad64.rotam.data.repository.GoalTracking.projected(it,ledger,decoded.goals.firstOrNull{g->g.id==it.goalId}?.uid)}).all{it>0}){"Bir kayıt eklenemedi; işlem geri alındı."}
    decoded.memories.forEach{db.memoryDao().save(it)}
    true
   }

@@ -6,12 +6,18 @@
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <queries>
+        <intent><action android:name="android.speech.RecognitionService" /></intent>
+    </queries>
+
     <application
         android:name=".RotamApp"
         android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
-        android:label="@string/app_name"
+        android:label="${rotamAppLabel}"
         android:theme="@style/Theme.Rotam">
         <activity
             android:name=".MainActivity"
@@ -21,7 +27,7 @@
         <activity-alias android:name="com.rota.app.MainActivity"
             android:targetActivity=".MainActivity" android:exported="true"
             android:icon="@mipmap/ic_launcher"
-            android:label="@string/app_name">
+            android:label="${rotamAppLabel}">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -37,7 +43,7 @@
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".widget.TodayWidget" android:exported="false" android:label="Rotam · Bugün">
+        <receiver android:name=".widget.TodayWidget" android:exported="false" android:label="Rotam · Haftam">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today_info"/>
         </receiver>
@@ -45,7 +51,7 @@
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_small_info"/>
         </receiver>
-        <receiver android:name=".widget.LargeTodayWidget" android:exported="false" android:label="Rotam · Bugün ve yarın">
+        <receiver android:name=".widget.LargeTodayWidget" android:exported="false" android:label="Rotam · Ay takvimi">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_large_info"/>
         </receiver>

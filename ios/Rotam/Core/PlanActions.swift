@@ -7,6 +7,7 @@ public enum PlanActions {
  public static func outcome(_ record:WireRecord,status:String,amount:Double?=nil,target:Double?=nil,now:Date=Date())throws->WireRecord{
   guard ["UNKNOWN","COMPLETED","PARTIAL","NOT_DONE","POSTPONED"].contains(status)else{throw RotamDataError.invalid("Plan durumu desteklenmiyor.")}
   let p=try PortablePlan(record);var e=p.metadata
+  if ["COMPLETED","UNKNOWN","NOT_DONE"].contains(status),!RoutineSlots.times(p).isEmpty{e["routineChecks"] = .object(Dictionary(uniqueKeysWithValues:RoutineSlots.times(p).map{($0,JSONValue.bool(status=="COMPLETED"))}))}
   if status=="PARTIAL"{guard let amount,let target,amount.isFinite,target.isFinite,amount>0,target>amount else{throw RotamDataError.invalid("Kısmi miktar sıfırdan büyük ve hedeften küçük olmalı.")};e["completedAmount"] = .number(amount);e["targetAmount"] = .number(target)}else{e.removeValue(forKey:"completedAmount");e.removeValue(forKey:"targetAmount")}
   var history=e["outcomeHistory"]?.items ?? []
   var event:[String:JSONValue]=["status":.string(status),"at":.string(localTimestamp(now)),"date":.string(p.date),"startTime":p.start.map(JSONValue.string) ?? .null,"endTime":p.end.map(JSONValue.string) ?? .null,"endDate":p.fields["endDate"] ?? .null]
@@ -34,14 +35,16 @@ public enum PlanActions {
    changes["startTime"] = .string(time);changes["endTime"] = .string(String(format:"%02d:%02d",seconds/3600,seconds%3600/60));changes["endDate"] = dayOffset==0 ? .null:.string(try PlanDates.addDays(date,dayOffset))
   }else if p.start != nil{changes["startTime"]=time.map(JSONValue.string) ?? .null;if p.fields["endDate"]?.string != nil{changes["endDate"] = .string(try PlanDates.addDays(p.endDate,shift))}}
   else if p.end != nil{changes["endTime"]=time.map(JSONValue.string) ?? .null;changes["endDate"] = .null}
-  // Untimed remains untimed; explicit plan-time edits belong to the regular editor.
+  else if let time{_ = try PlanDates.time(time);changes["startTime"] = .string(time)}
+  // A date-only move keeps an untimed plan untimed; an explicit wheel selection
+  // schedules its start, matching Android and the reminder-card time picker.
   return try moved.changing(changes)
  }
  public static func reminderSignature(_ p:PortablePlan)->String{
   let mode:String
   if p.metadata["reminderMode"]?.string=="auto"{mode="AUTO"}else if p.metadata["reminderMode"]?.string=="off"{mode="OFF"}else{mode=p.fields["reminderEnabled"]?.boolean==true ? "CUSTOM":"OFF"}
   let fields=[p.id,p.date,p.start ?? "null",p.end ?? "null",p.fields["endDate"]?.string ?? "null",mode,String(p.fields["reminderMinutes"]?.integer ?? 15),p.fields["reminderTime"]?.string ?? "null",p.fields["remindAtEnd"]?.boolean==true ? "true":"false"]
-  return SHA256.hash(data:Data(fields.joined(separator:"|").utf8)).map{String(format:"%02x",$0)}.joined()
+  return SHA256.hash(data:Data((fields.joined(separator:"|")+(RoutineSlots.times(p).isEmpty ? "":"|slots="+RoutineSlots.times(p).joined(separator:","))).utf8)).map{String(format:"%02x",$0)}.joined()
  }
  public static func started(_ p:PortablePlan)->Bool{p.metadata["startedSchedule"]?.string==reminderSignature(p)}
  public static func markStarted(_ p:PortablePlan)throws->WireRecord{try p.changingMetadata(["startedSchedule":.string(reminderSignature(p))])}

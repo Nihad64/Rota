@@ -20,8 +20,9 @@ import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.time.LocalDate
 
-@Composable fun RoutinesScreen(c:AppContainer,onNew:()->Unit,onEdit:(Long)->Unit,onGoals:()->Unit) {
- val goals by remember(c){c.goalRepo.observeAll()}.collectAsStateWithLifecycle(emptyList())
+@Composable fun RoutinesScreen(c:AppContainer,onNew:()->Unit,onEdit:(Long)->Unit,onGoals:(String?)->Unit) {
+
+ val goals by androidx.lifecycle.viewmodel.compose.viewModel<com.nihad64.rotam.ui.goals.GoalsViewModel>{com.nihad64.rotam.ui.goals.GoalsViewModel(c)}.goals.collectAsStateWithLifecycle()
  val series by remember(c){c.db.seriesDao().observeAll()}.collectAsStateWithLifecycle(emptyList())
  val plans by remember(c){c.planRepo.observeAll()}.collectAsStateWithLifecycle(emptyList())
  val today=LocalDate.now();val monday=today.minusDays((today.dayOfWeek.value-1).toLong());val sunday=monday.plusDays(6)
@@ -43,18 +44,18 @@ import java.time.LocalDate
  }
  val visibleSeries=series.filter{runCatching{!RoutineState.deleted(PlanJson.decode(JSONObject(it.template)))}.getOrDefault(true)}
  LazyColumn(Modifier.fillMaxSize().testTag("routines-list"),contentPadding=PaddingValues(24.dp,20.dp,24.dp,48.dp),verticalArrangement=Arrangement.spacedBy(22.dp)) {
-  item{PageHeader("Rutinler","Günlerine yerleşen küçük düzenler.")}
+  item{PageHeader("Rutinler")}
   item{PrimaryButton("Yeni rutin oluştur",onNew,Modifier.fillMaxWidth(),icon=Icons.Outlined.Add)}
   if(visibleSeries.isEmpty())item{EmptyState("Tekrar eden şeylere yer aç.","Yaz veya söyle: ‘Haftada üç gün spor yapacağım.’ Günü gelen rutinler Bugün ve Takvim’de görünür.",null,{})}
   error?.let{message->item{Text(message,color=Danger)}}
-  items(visibleSeries.filter{archive||it.untilDate==null||it.untilDate>=today.toString()},key={it.uid}){s->
+  items(visibleSeries,key={it.uid}){s->
    val template=remember(s.template){runCatching{PlanJson.decode(JSONObject(s.template))}.getOrNull()}
    val paused=template?.let{RoutineState.paused(it)}?:false
    val instances=plans.filter{it.seriesId==s.id}
    val next=instances.filter{it.date>=today.toString()&&!it.isCompleted&&!it.isSkipped}.minWithOrNull(compareBy<Plan>{it.date}.thenBy{it.startTime?:"99:99"})
    val last=instances.maxByOrNull{it.date};val target=next?:last
    var menu by remember(s.uid){mutableStateOf(false)}
-   RotamCard(Modifier.fillMaxWidth()) {
+   RotamCard(Modifier.fillMaxWidth(),highlight=true) {
     Row(verticalAlignment=Alignment.CenterVertically){
      template?.let{CategoryIcon(it.categoryEnum,48.dp);Spacer(Modifier.width(12.dp))}
      Column(Modifier.weight(1f)){
@@ -70,6 +71,7 @@ import java.time.LocalDate
      }
     }
     if(s.untilDate!=null&&s.untilDate<today.toString())Text("Dönem bitti · ${s.untilDate}",color=SubtleText,style=MaterialTheme.typography.bodySmall)
+    instances.firstOrNull{it.date==today.toString()}?.let{RoutineSlotControls(c,it)}
     Spacer(Modifier.height(20.dp))
     if(paused){
      Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Outlined.PauseCircleOutline,null,tint=Accent);Spacer(Modifier.width(8.dp));Text("Ara verildi",color=Accent)}
@@ -77,22 +79,28 @@ import java.time.LocalDate
      TextButton(onClick={pause(s,false)},enabled=busy==null){Text("Devam et")}
     }else {
      val week=instances.filter{it.date>=monday.toString()&&it.date<=sunday.toString()}
-     if(template?.categoryEnum in setOf(Category.SPOR,Category.KITAP,Category.KISISEL)&&week.isNotEmpty()){
-      val completed=week.count{it.isCompleted}
-      Text("Bu hafta $completed / ${week.size} tamamlandı",color=SubtleText)
-      Spacer(Modifier.height(10.dp))
-      SegmentedProgress(completed,week.size)
-      Spacer(Modifier.height(16.dp))
+     Text("Bu hafta",style=MaterialTheme.typography.labelMedium,color=SubtleText,modifier=Modifier.padding(bottom=6.dp))
+     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween) {
+      val labels=listOf("Pzt","Sal","Çar","Per","Cum","Cmt","Paz")
+      labels.forEachIndexed { index,label ->
+       val day=monday.plusDays(index.toLong()).toString()
+       val scheduled=week.filter{it.date==day}
+       Column(horizontalAlignment=Alignment.CenterHorizontally){
+        Text(label,style=MaterialTheme.typography.labelSmall,color=SubtleText)
+        Icon(when {scheduled.isEmpty()->Icons.Outlined.Remove;scheduled.all{it.isCompleted}->Icons.Outlined.CheckCircle;else->Icons.Outlined.RadioButtonUnchecked},
+         when {scheduled.isEmpty()->"Plan yok";scheduled.all{it.isCompleted}->"Tamamlandı";else->"Planlandı"},Modifier.padding(top=5.dp).size(16.dp),tint=if(scheduled.isEmpty())SubtleText else Accent)
+       }
+      }
      }
-     Text(if(next!=null)"Sıradaki · ${next.date} · ${PlanTime.label(next)}"else"Yaklaşan plan yok",color=SubtleText,style=MaterialTheme.typography.bodyMedium)
+     Spacer(Modifier.height(16.dp))
+     Text(if(next!=null)"Sıradaki · ${com.nihad64.rotam.ui.TrFormat.dayMonth(LocalDate.parse(next.date))} · ${PlanTime.label(next)}"else"Yaklaşan plan yok",color=SubtleText,style=MaterialTheme.typography.bodyMedium)
      if(target!=null)TextButton(onClick={onEdit(target.id)},enabled=busy==null){Text(if(next!=null)"Planı aç"else"Son kaydı aç")}
     }
+    if(template!=null)goals.filter{com.nihad64.rotam.data.repository.GoalGraph.linked(template,it)}.forEach{g->TextButton(onClick={onGoals(g.uid)}){Text("Bağlı hedef · ${g.title}")}}
     if(busy==s.id)LinearProgressIndicator(Modifier.fillMaxWidth())
    }
   }
-  if(visibleSeries.isNotEmpty())item{Text("Günü gelen rutinler, Bugün ekranında da görünür.",color=SubtleText,style=MaterialTheme.typography.bodyMedium)}
-  if(visibleSeries.any{it.untilDate!=null&&it.untilDate<today.toString()})item{TextButton(onClick={archive=!archive}){Text(if(archive)"Geçmiş rutinleri gizle"else"Geçmiş rutinleri göster")}}
-  if(goals.isNotEmpty())item{TextButton(onClick=onGoals){Text("Önceki hedeflerim")}}
+
  }
  deleting?.let{s->AlertDialog(onDismissRequest={deleting=null},title={Text("Rutin silinsin mi?")},text={Text("Yanıtlanmamış tekrarlar ve hatırlatmaları kaldırılır. Tamamlanmış, kısmen yapılmış ve yapılmadı bildirdiğin kayıtların korunur. İşlemi geri alabilirsin.")},confirmButton={TextButton(onClick={deleting=null;delete(s)}){Text("Rutini sil",color=Danger)}},dismissButton={TextButton(onClick={deleting=null}){Text("Vazgeç")}})}
  pausing?.let{s->AlertDialog(onDismissRequest={pausing=null},title={Text("Bu rutine ara verilsin mi?")},text={Text("Bugünden itibaren bekleyen örnekler ve hatırlatmaları durur. Tamamlanan, kısmen yapılan ve geçmiş kayıtların korunur. Yeniden devam ettiğinde aradaki günler başarısız sayılmaz.")},confirmButton={TextButton(onClick={pausing=null;pause(s,true)}){Text("Ara ver")}},dismissButton={TextButton(onClick={pausing=null}){Text("Vazgeç")}})}
@@ -105,5 +113,5 @@ internal fun routineSchedule(p:Plan):String {
   "interval"->"${p.repeatEvery} günde bir"
   else->RepeatType.fromKey(p.repeatType).label
  }
- return repeat+" · "+(p.startTime?:p.endTime?:"Gün içinde")
+ return repeat+" · "+RoutineSlots.times(p).takeIf{it.isNotEmpty()}?.joinToString(" · ").orEmpty().ifBlank{p.startTime?:p.endTime?:"Gün içinde"}
 }

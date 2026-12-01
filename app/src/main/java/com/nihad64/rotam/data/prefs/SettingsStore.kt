@@ -6,12 +6,12 @@ import kotlinx.coroutines.flow.*
 import java.time.LocalTime
 private val Context.dataStore by preferencesDataStore(name="rotam_settings")
 data class Settings(val userName:String="",val remindersEnabled:Boolean=true,val reminderMinutes:Int=15,
- val quietEnabled:Boolean=true,val quietStart:Int=1380,val quietEnd:Int=480,val uiSounds:Boolean=false,val haptics:Boolean=true,
+ val quietEnabled:Boolean=false,val quietStart:Int=1380,val quietEnd:Int=480,val uiSounds:Boolean=false,val haptics:Boolean=true,
  val theme:String="dark",val geminiKey:String="",val animations:Boolean=true,val sharePlans:Boolean=false,val geminiModel:String="gemini-3.5-flash-lite",val welcomeCompleted:Boolean=false,val aiContextVersion:Int=1,val useMemory:Boolean=true)
 class SettingsStore(private val context:Context,private val store:androidx.datastore.core.DataStore<Preferences> = context.dataStore){
  private val vault=KeyVault(context)
  private fun s(k:String)=stringPreferencesKey(k);private fun b(k:String)=booleanPreferencesKey(k);private fun i(k:String)=intPreferencesKey(k)
- private fun snapshot(p:Preferences)=Settings(p[s("user_name")]?:"",p[b("reminders")]?:true,p[i("reminder_minutes")]?:15,p[b("quiet")]?:true,p[i("quiet_start_minutes")]?:1380,p[i("quiet_end_minutes")]?:480,p[b("ui_sounds")]?:false,p[b("haptics")]?:true,"dark",vault.read(),p[b("animations")]?:true,p[b("share_plans")]?:false,p[s("gemini_model")]?:"gemini-3.5-flash-lite",p[b("welcome_completed")]?:false,p[i("ai_context_version")]?:1,p[b("use_memory")]?:true)
+ private fun snapshot(p:Preferences)=Settings(p[s("user_name")]?:"",p[b("reminders")]?:true,p[i("reminder_minutes")]?:15,false,p[i("quiet_start_minutes")]?:1380,p[i("quiet_end_minutes")]?:480,p[b("ui_sounds")]?:false,p[b("haptics")]?:true,"dark",vault.read(),p[b("animations")]?:true,p[b("share_plans")]?:false,p[s("gemini_model")]?:"gemini-3.5-flash-lite",p[b("welcome_completed")]?:false,p[i("ai_context_version")]?:1,p[b("use_memory")]?:true)
  val settings:Flow<Settings> = store.data.map(::snapshot)
  suspend fun applyPortable(expected:Map<String,Any>,incoming:Map<String,Any>,allowed:()->Boolean):Boolean {
   PortablePreferences.validate(incoming);var changed=false

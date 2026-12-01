@@ -13,8 +13,26 @@ import WidgetKit
 }
 extension RotamModel {
  func publishWidgets()async{
+  #if DEBUG
+  if ProcessInfo.processInfo.arguments.contains("-ui-testing") || Bundle.main.object(forInfoDictionaryKey:"RotamLocalPreview") as? Bool == true { return }
+  #endif
   guard let directory=FileManager.default.containerURL(forSecurityApplicationGroupIdentifier:"group.com.rota.app")else{return}
-  let day=PlanDates.key(Date()),today=plans.filter{$0.date==day},snapshot=WidgetSnapshot(day:day,completed:today.filter(\.completed).count,total:today.count,plans:Array(today.filter{!$0.completed && !$0.skipped}.prefix(5)).map(WidgetPlan.init))
-  do{try JSONEncoder().encode(snapshot).write(to:directory.appendingPathComponent("widget.json"),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication]);WidgetCenter.shared.reloadAllTimelines()}catch{report(error)}
+  let day=PlanDates.key(Date()),today=plans.filter{$0.date==day}
+  var snapshot=WidgetSnapshot(day:day,completed:today.filter(\.completed).count,total:today.count,plans:Array(today.filter{!$0.completed && !$0.skipped}.prefix(5)).map(WidgetPlan.init))
+  snapshot.nightAppearance = defaults.bool(forKey: "nightAppearance")
+  #if targetEnvironment(macCatalyst)
+  snapshot.dayCounts = Dictionary(grouping: plans, by: \.date).mapValues(\.count)
+  let extra = plans.filter { $0.seriesUID == nil && $0.metadata["goalEntry"]?.string == nil }
+  snapshot.calendarCounts = Dictionary(grouping: extra, by: \.date).mapValues(\.count)
+  if let next = plans.first(where: { $0.date >= day && !$0.completed && !$0.skipped && !$0.awaiting() }) {
+   snapshot.nextDay = next.date
+   snapshot.nextPlan = WidgetPlan(next)
+  }
+  #endif
+  do{
+   try FileManager.default.createDirectory(at:directory,withIntermediateDirectories:true)
+   try JSONEncoder().encode(snapshot).write(to:directory.appendingPathComponent("widget.json"),options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
+   WidgetCenter.shared.reloadAllTimelines()
+  }catch{self.error="Widget güncellenemedi. \(error.localizedDescription)"}
  }
 }

@@ -19,9 +19,9 @@ data class CalendarState(
     val anchor: LocalDate = LocalDate.now(),
     val rangePlans: List<Plan> = emptyList()
 ) {
-    val plannedDays: Set<LocalDate> get() = rangePlans.filter{it.seriesId==0L}.map { LocalDate.parse(it.date) }.toSet()
+    val plannedDays: Set<LocalDate> get() = rangePlans.filter{com.nihad64.rotam.data.repository.GoalAgenda.marksCalendar(it)}.map { LocalDate.parse(it.date) }.toSet()
     val selectedPlans: List<Plan> get() = rangePlans.filter { it.date == selected.toString() || (it.date < selected.toString() && it.endDate?.let { end -> end >= selected.toString() } == true) }
-    val monthCounts: Map<Int, Int> get() = rangePlans.filter{it.seriesId==0L}.groupingBy { LocalDate.parse(it.date).monthValue }.eachCount()
+    val monthCounts: Map<Int, Int> get() = rangePlans.filter{com.nihad64.rotam.data.repository.GoalAgenda.marksCalendar(it)}.groupingBy { LocalDate.parse(it.date).monthValue }.eachCount()
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,6 +45,7 @@ class CalendarViewModel(private val c: AppContainer) : ViewModel() {
 
     fun setMode(m: CalendarMode) { mode.value = m; anchor.value = selected.value }
     fun select(d: LocalDate) { selected.value = d; if (mode.value == CalendarMode.DAY) anchor.value = d }
+    fun selectFromWidget(day:LocalDate){selected.value=day;anchor.value=day;mode.value=CalendarMode.MONTH}
     fun openMonth(month: Int) {
         val d = anchor.value.withMonth(month).withDayOfMonth(1)
         anchor.value = d; selected.value = d; mode.value = CalendarMode.MONTH

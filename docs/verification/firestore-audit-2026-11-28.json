@@ -1,0 +1,12 @@
+{
+  "score": 4,
+  "summary": "Firestore owner isolation, outer types/size and compare-and-swap revision validated in emulator and deployed source. Gzip interior is client-validated; this is a rules-only score, not an approval of the exposed Android signing identity.",
+  "findings": [
+    {
+      "check": "Data integrity / field validation",
+      "severity": "minor",
+      "issue": "Owner-only sync stores opaque compressed records. Rules cannot inspect fields or links inside gzip; malformed owner data is rejected by clients before applying.",
+      "recommendation": "If server-side inner validation is required, migrate compatibly to a validated server write endpoint or typed per-record documents. Do not weaken existing owner/CAS rules."
+    }
+  ]
+}

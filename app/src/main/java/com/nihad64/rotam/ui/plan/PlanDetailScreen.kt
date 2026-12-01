@@ -25,10 +25,10 @@ import kotlinx.coroutines.flow.*
 import org.json.JSONObject
 import java.time.*
 
-class PlanDetailViewModel(private val c:AppContainer,val id:Long):ViewModel() {
+class PlanDetailViewModel(val c:AppContainer,val id:Long):ViewModel() {
  val plan=c.db.planDao().observeSyncRecords().map{all->all.firstOrNull{it.id==id&&!it.isDeleted}}.stateIn(viewModelScope,SharingStarted.WhileSubscribed(5000),null)
  val busy=MutableStateFlow(false);val error=MutableStateFlow<String?>(null);val saved=MutableStateFlow(false)
- fun complete()=perform{old->c.completePlan(old);c.offerUndo(if(old.isCompleted)"Plan yeniden açıldı"else"Plan tamamlandı",old)}
+ fun complete()=perform{old->c.completePlan(old)}
  fun started(value:Boolean)=perform{old->c.planRepo.setStarted(old.id,old.uid,value);c.scheduler.rescheduleAll()}
  fun delete()=perform{old->c.deletePlan(old);c.offerUndo("Plan silindi",old);saved.value=true}
  fun subtask(task:String,done:Boolean)=perform{old->
@@ -45,8 +45,6 @@ class PlanDetailViewModel(private val c:AppContainer,val id:Long):ViewModel() {
   val moved=proposed.copy(focusSeconds=current.focusSeconds)
   if(scope!=EditScope.THIS)com.nihad64.rotam.data.backup.BackupStore(c.app,c.db).checkpoint()
   c.planRepo.edit(current,moved,scope);c.scheduler.rescheduleAll()
-  if(scope==EditScope.THIS)c.offerUndo("Plan ertelendi",current)
-  else c.notices.send(com.nihad64.rotam.Notice("Sonraki tekrarlar güncellendi. Önceki kayıtların geri dönüş yedeğinde."))
   saved.value=true
  }
  private fun perform(action:suspend (Plan)->Unit){
@@ -62,36 +60,39 @@ class PlanDetailViewModel(private val c:AppContainer,val id:Long):ViewModel() {
 }
 
 @Composable fun PlanDetailScreen(vm:PlanDetailViewModel,onBack:()->Unit,onEdit:()->Unit,onFocus:()->Unit,onPostpone:()->Unit,onAi:()->Unit) {
+ val goals by vm.c.goalRepo.observeAll().collectAsStateWithLifecycle(emptyList())
  val p by vm.plan.collectAsStateWithLifecycle();val busy by vm.busy.collectAsStateWithLifecycle();val error by vm.error.collectAsStateWithLifecycle();val removed by vm.saved.collectAsStateWithLifecycle()
  var delete by remember{mutableStateOf(false)};var share by remember{mutableStateOf(false)}
  val feedback=rememberCompletionFeedback()
  var priorDone by remember{mutableStateOf<Boolean?>(null)}
  LaunchedEffect(p?.isCompleted){if(priorDone==false&&p?.isCompleted==true)feedback();priorDone=p?.isCompleted}
  LaunchedEffect(removed){if(removed)onBack()}
- Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(20.dp)) {
+ Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
   PageHeader("Plan detayı",onBack=onBack,action={TextButton(onClick=onEdit,enabled=p!=null&&!busy){Text("Düzenle")}})
   val plan=p
   if(plan==null){Text("Plan yükleniyor veya artık mevcut değil.",color=SubtleText);return@Column}
-  Row(verticalAlignment=Alignment.CenterVertically){CategoryIcon(plan.categoryEnum,48.dp);Spacer(Modifier.width(12.dp));Text(plan.categoryEnum.label,color=SubtleText)}
+  Row(verticalAlignment=Alignment.CenterVertically){CategoryIcon(plan.category,48.dp);Spacer(Modifier.width(12.dp));Text(plan.categoryLabel,color=SubtleText)}
   Text(plan.title,style=MaterialTheme.typography.displaySmall)
-  Text(TrFormat.full(LocalDate.parse(plan.date))+" · "+PlanTime.label(plan),style=MaterialTheme.typography.bodyLarge)
   if(plan.seriesId!=0L)Row(verticalAlignment=Alignment.CenterVertically){Icon(Icons.Outlined.Repeat,null,tint=Accent);Spacer(Modifier.width(10.dp));Text(RepeatType.fromKey(plan.repeatType).label,color=SubtleText)}
   HorizontalDivider(color=Outline)
-  DetailRow("Gün",TrFormat.full(LocalDate.parse(plan.date)),onEdit)
-  DetailRow("Saat",PlanTime.label(plan),onEdit)
+  Text(TrFormat.full(LocalDate.parse(plan.date))+" · "+PlanTime.label(plan),style=MaterialTheme.typography.titleMedium)
+  com.nihad64.rotam.ui.goals.GoalPlanPanel(vm.c,plan)
+  com.nihad64.rotam.ui.routines.RoutineSlotControls(vm.c,plan)
+  if(!plan.isCompleted&&!plan.isSkipped)PrimaryButton("Odaklan",onFocus,Modifier.fillMaxWidth(),icon=Icons.Outlined.PlayArrow)
+  if(!JSONObject(plan.extraData).optBoolean("goalTracking") || plan.isCompleted || JSONObject(plan.extraData).has("goalStepUid") || goals.firstOrNull{it.id==plan.goalId}?.let{com.nihad64.rotam.data.repository.GoalGraph.planUnit(plan,it)=="oturum"}==true) OutlinedButton(onClick=vm::complete,modifier=Modifier.fillMaxWidth(),enabled=!busy){Text(if(plan.isCompleted)"Tamamlamayı geri al"else"Tamamladım")}
   val json=remember(plan.extraData){JSONObject(plan.extraData)}
+  json.optString("deadlineDate").takeIf{it.isNotBlank()}?.let{Text("Son gün · "+TrFormat.full(LocalDate.parse(it)),color=SubtleText)}
   val tasks=json.optString("subtasks").lines().filter{it.isNotBlank()};val checked=json.optString("checkedSubtasks").lines().toSet()
   if(tasks.isNotEmpty()) {
    Text("Yapılacaklar",style=MaterialTheme.typography.titleLarge)
    tasks.forEach{task->Row(verticalAlignment=Alignment.CenterVertically){Checkbox(task in checked,{vm.subtask(task,it)},enabled=!busy);Text(task,modifier=Modifier.weight(1f))}}
   }
-  json.optString("note").takeIf{it.isNotBlank()}?.let{Text(it,style=MaterialTheme.typography.bodyLarge,color=SubtleText)}
-  DetailRow("Hatırlatmalar",ReminderPolicy.label(plan),onEdit)
+  json.optString("note").takeIf{it.isNotBlank()}?.let{note->RotamCard(Modifier.fillMaxWidth(),highlight=true){Text("Not",style=MaterialTheme.typography.labelMedium);Text(note,style=MaterialTheme.typography.bodyLarge)}}
+  Text("Hatırlatma · "+ReminderPolicy.label(plan),color=SubtleText)
   if(plan.focusSeconds>0)Text("Kaydedilen odak · ${plan.focusSeconds/60} dk ${plan.focusSeconds%60} sn",color=SubtleText)
-  if(!plan.isCompleted&&!plan.isSkipped)TextButton(onClick={vm.started(!ReminderPolicy.started(plan))},enabled=!busy){Text(if(ReminderPolicy.started(plan))"Başlandı · geri al"else"Başladım · hatırlatmaları durdur")}
-  if(!plan.isCompleted&&!plan.isSkipped)OutlinedButton(onClick=onFocus,modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)){Icon(Icons.Outlined.PlayArrow,null);Spacer(Modifier.width(8.dp));Text("Odaklan")}
+  if(!plan.isCompleted&&!plan.isSkipped&&RoutineSlots.times(plan).isEmpty())TextButton(onClick={vm.started(!ReminderPolicy.started(plan))},enabled=!busy){Text(if(ReminderPolicy.started(plan))"Başlandı · geri al"else"Başladım · hatırlatmaları durdur")}
+
   OutlinedButton(onClick={share=true},modifier=Modifier.fillMaxWidth().heightIn(min=54.dp)){Icon(Icons.Outlined.AutoAwesome,null,tint=Accent);Spacer(Modifier.width(8.dp));Text("AI ile değişiklik öner")}
-  PrimaryButton(if(plan.isCompleted)"Tamamlamayı geri al"else"Tamamladım",vm::complete,Modifier.fillMaxWidth(),icon=Icons.Outlined.Check,enabled=!busy)
   if(!plan.isCompleted)TextButton(onClick=onPostpone,enabled=!busy,modifier=Modifier.align(Alignment.CenterHorizontally)){Text("Ertele")}
   TextButton(onClick={delete=true},enabled=!busy,modifier=Modifier.align(Alignment.CenterHorizontally)){Text("Planı sil",color=Danger)}
   error?.let{Text(it,color=Danger)}
@@ -112,8 +113,12 @@ class PlanDetailViewModel(private val c:AppContainer,val id:Long):ViewModel() {
   val p=plan
   if(p==null){CircularProgressIndicator();return@Column}
   Text("${p.title} ne zamana taşınsın?",style=MaterialTheme.typography.headlineMedium)
-  Text("Şu an · ${p.date} · ${PlanTime.label(p)}",color=SubtleText)
-  TextButton(onClick={date=LocalDate.now().plusDays(1).toString();time=p.startTime?:p.endTime}){Text("Yarın aynı saatte")}
+  Text("${TrFormat.full(LocalDate.parse(p.date))} · ${PlanTime.label(p)}",color=SubtleText)
+  RotamCard(Modifier.fillMaxWidth(),highlight=true){
+   if(java.time.LocalTime.now().isBefore(java.time.LocalTime.of(20,0)))
+    DetailRow("Bu akşam","20:00"){date=LocalDate.now().toString();time="20:00"}
+   DetailRow("Yarın",p.startTime?:p.endTime?:"Gün içinde"){date=LocalDate.now().plusDays(1).toString();time=p.startTime?:p.endTime}
+  }
   DetailRow("Yeni gün",TrFormat.full(LocalDate.parse(date))){datePicker=true}
   DetailRow(if(p.startTime==null&&p.endTime!=null)"Yeni son teslim saati"else"Yeni saat",time?:"Saat yok"){timePicker=true}
   Text(if(PlanTime.durationMinutes(p)!=null)"Planın süresi korunur."else"Belirtmediğin bir bitiş saati eklenmez.",color=SubtleText)
@@ -124,6 +129,7 @@ class PlanDetailViewModel(private val c:AppContainer,val id:Long):ViewModel() {
    if(future)Text("Tamamlanan geçmiş örnekler korunur. Önceki kayıtların geri dönüş yedeği alınır.",color=SubtleText,style=MaterialTheme.typography.bodySmall)
   }
   error?.let{Text(it,color=Danger)}
+  Text("Yeni tarih · ${TrFormat.full(LocalDate.parse(date))}${time?.let{" · $it"}.orEmpty()}",style=MaterialTheme.typography.titleMedium)
   PrimaryButton(if(busy)"Kaydediliyor…"else"Ertelemeyi onayla",{vm.postpone(LocalDate.parse(date),time,if(future)EditScope.FUTURE else EditScope.THIS)},Modifier.fillMaxWidth(),enabled=!busy)
  }
  if(datePicker)DateChooser(date,{datePicker=false}){date=it}

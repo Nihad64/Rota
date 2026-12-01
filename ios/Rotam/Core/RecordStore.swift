@@ -22,7 +22,8 @@ public actor RecordStore {
   var protectedDirectory=directory;var flags=URLResourceValues();flags.isExcludedFromBackup=true;try protectedDirectory.setResourceValues(flags)
   #endif
   if FileManager.default.fileExists(atPath:file.path){
-   let bytes=try Data(contentsOf:file);guard bytes.count<=SyncCodec.maxExpanded else{throw RotamDataError.invalid("Cihaz kaydı beklenenden büyük. Dosya korundu.")}
+   guard (try file.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? Int.max)<=SyncCodec.maxExpanded else{throw RotamDataError.invalid("Cihaz dosyası çok büyük; korundu.")};let bytes=try Data(contentsOf:file);guard bytes.count<=SyncCodec.maxExpanded else{throw RotamDataError.invalid("Cihaz kaydı beklenenden büyük. Dosya korundu.")}
+   try InputBounds.json(bytes)
    let decoded=try JSONDecoder().decode(LocalDataset.self,from:bytes)
    guard decoded.version==1 else{throw RotamDataError.invalid("Cihaz kayıt sürümü desteklenmiyor.")}
    try CoreValidator.validate(decoded.records)
@@ -43,6 +44,10 @@ public actor RecordStore {
  public func snapshot()->LocalDataset{state}
  public func all()->[WireRecord]{state.records}
  public func cloudRecords(owner:String)->[WireRecord]{state.records.filter{r in r.kind != .memory || (try? r.fields()["ownerUid"]?.string)==owner}}
+ public func claimLocalOwner(_ uid:String)throws{
+  guard !uid.isEmpty,uid.utf16.count<=128 else{throw RotamDataError.invalid("Hesap doğrulanamadı.")}
+  if state.boundUID==nil{var next=state;next.boundUID=uid;try commit(next)}
+ }
  public func bind(_ uid:String)throws{
   guard !uid.isEmpty,uid.utf16.count<=128,state.boundUID==nil || state.boundUID==uid else{throw RotamDataError.invalid("Bu cihazın kayıtları başka bir hesaba bağlı. Bağlı hesabınla devam et.")}
   var next=state;next.boundUID=uid;next.syncEnabled=true;try commit(next)
@@ -63,11 +68,14 @@ public actor RecordStore {
   guard state.boundUID==owner,state.syncEnabled else{throw RotamDataError.invalid("Hesap bağlantısı veya eşitleme izni değişti.")}
   guard try SyncEnvelope(records:cloudRecords(owner:owner)).index()==SyncEnvelope(records:expected).index()else{return false}
   try CoreValidator.validate(incoming,owner:owner)
-  try write(state,to:directory.appendingPathComponent("before-cloud-sync.json"))
   let privateKeys=Set(state.privateMemories.map(\.key))
   guard incoming.allSatisfy({!privateKeys.contains($0.key)})else{throw RotamDataError.invalid("Cihazda özel tutulan hafıza korunuyor. Paylaşımını önce Gizlilik bölümünde kontrol et.")}
   let foreignMemories=state.records.filter{r in r.kind == .memory && (try? r.fields()["ownerUid"]?.string) != owner}
-  var next=state;next.records=incoming+foreignMemories;next.baseline=baseline;try commit(next);return true
+  var next=state;next.records=try GoalTracking.projected(incoming)+foreignMemories;next.baseline=baseline
+  let recordsChanged=Set(next.records) != Set(state.records)
+  if !recordsChanged,baseline.revision==state.baseline.revision,Set(baseline.records)==Set(state.baseline.records){return true}
+  if recordsChanged{try write(state,to:directory.appendingPathComponent("before-cloud-sync.json"))}
+  try commit(next);return true
  }
  public func memory(owner:String)->[WireRecord]{(state.records+state.privateMemories).filter{r in guard r.kind == .memory,let d=try? r.fields()else{return false};return d["ownerUid"]?.string==owner&&d["isDeleted"]?.boolean != true}}
  public func saveMemory(owner:String,text:String,cloud:Bool,uid:String?=nil,expected:WireRecord?=nil)throws {
@@ -95,13 +103,15 @@ public actor RecordStore {
 public struct LocalDraft:Codable,Sendable {
  public var input:String
  public var pending:String
+ public var conversation:Data?=nil
 }
 extension RecordStore {
- public func saveDraft(url:URL,input:String,pending:String,revision:Int64)throws {
+ public func saveDraft(url:URL,input:String,pending:String,revision:Int64,conversation:Data?=nil)throws {
   guard url.deletingLastPathComponent().standardizedFileURL==directory.standardizedFileURL else{throw RotamDataError.invalid("Taslak konumu geçerli değil.")}
   guard revision>(draftRevisions[url] ?? -1)else{return}
   guard input.utf16.count<=10000,pending.utf16.count<=10000 else{throw RotamDataError.invalid("Taslak çok uzun.")}
-  let data=try JSONEncoder().encode(LocalDraft(input:input,pending:pending))
+  guard (conversation?.count ?? 0)<=750000 else{throw RotamDataError.invalid("AI taslağı çok büyük.")}
+  let data=try JSONEncoder().encode(LocalDraft(input:input,pending:pending,conversation:conversation))
   #if os(iOS)
   try data.write(to:url,options:[.atomic,.completeFileProtectionUntilFirstUserAuthentication])
   #else
@@ -112,7 +122,7 @@ extension RecordStore {
  public func loadDraft(url:URL)throws->LocalDraft {
   guard url.deletingLastPathComponent().standardizedFileURL==directory.standardizedFileURL else{throw RotamDataError.invalid("Taslak konumu geçerli değil.")}
   guard FileManager.default.fileExists(atPath:url.path)else{return LocalDraft(input:"",pending:"")}
-  let data=try Data(contentsOf:url);guard data.count<=100000 else{throw RotamDataError.invalid("Taslak okunamadı. Dosya korundu.")}
+  guard (try url.resourceValues(forKeys:[.fileSizeKey]).fileSize ?? Int.max)<=1024*1024 else{throw RotamDataError.invalid("Taslak çok büyük; korundu.")};let data=try Data(contentsOf:url);guard data.count<=1024*1024 else{throw RotamDataError.invalid("Taslak okunamadı. Dosya korundu.")}
   return try JSONDecoder().decode(LocalDraft.self,from:data)
  }
 }
@@ -142,6 +152,37 @@ extension RecordStore {
   var extra=try PortablePlan(scheduled).metadata;let existing=try PortablePlan(current)
   extra["focusSegments"]=existing.metadata["focusSegments"]
   let next=try scheduled.changing(["extraData":.string(JSONValue.object(extra).canonical()),"focusSeconds":.integer(existing.focusSeconds)])
-  try replace(next,expected:current)
+  try replace(GoalTracking.project(next,all()),expected:current)
+ }
+}
+
+extension RecordStore {
+ public func deleteGoal(_ expected:WireRecord,today:String=PlanDates.key(Date()))throws {
+  guard state.records.first(where:{$0.key==expected.key})==expected else{throw RotamDataError.invalid("Hedef değişti. Güncel kaydı kontrol et.")}
+  if GoalTracking.mode(expected) != "legacy" || !GoalTracking.logs(expected,state.records).isEmpty{var details=GoalTracking.details(expected);details["state"] = .string("archived");try replace(expected.changing(["details":.object(details)]),expected:expected);return}
+  var next=state
+  next.records=try state.records.filter{$0.key != expected.key}.map { record in
+   if record.kind == .plan {
+    let p=try PortablePlan(record)
+    if p.fields["goalUid"]?.string==expected.uid {
+     return try record.changing(["goalUid":.null,"isDeleted":.bool(p.deleted || (GoalAgenda.isEntry(p) && !p.completed && p.date>=today))])
+    }
+   }else if record.kind == .series,var template=try record.fields()["template"]?.fields,template["goalUid"]?.string==expected.uid {
+    template.removeValue(forKey:"goalUid");return try record.changing(["template":.object(template)])
+   }
+   return record
+  }
+  try commit(next)
+ }
+ public func saveGoal(_ record:WireRecord,expected:WireRecord?,today:String=PlanDates.key(Date()))throws {
+  let original=all();if let expected{guard original.first(where:{$0.key==expected.key})==expected else{throw RotamDataError.invalid("Hedef değişti. Güncel kaydı kontrol et.")}}
+  let f=try record.fields();var updates=[record]
+  for r in original where r.kind == .plan {
+   let p=try PortablePlan(r)
+   if p.fields["goalUid"]?.string==record.uid && GoalAgenda.isEntry(p) && p.date>=today && !p.completed {
+    updates.append(try r.changing(["title":f["title"] ?? .string("Hedef"),"category":f["category"] ?? .string("kisisel")]))
+   }
+  }
+  try replaceMany(updates,expected:original);try ensureGoals(today:today)
  }
 }

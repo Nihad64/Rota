@@ -35,7 +35,7 @@ import XCTest
  func testReminderBudgetQuietHoursAndStartedCancellation()throws{
   let now=try PlanDates.instant(day:"2026-11-11",time:"00:00"),p=try PortablePlan.make(title:"Oku",date:"2026-11-12")
   let rows=try (0..<10).map{try PortablePlan(p.changing(["uid":.string("plan-\($0)")]))},events=try ReminderRules.events(rows,settings:PortableSettings.defaults,now:now)
-  XCTAssertLessThanOrEqual(events.filter{PlanDates.key($0.at)=="2026-11-12"}.count,6)
+  XCTAssertEqual(events.filter{PlanDates.key($0.at)=="2026-11-12"}.count,10)
   XCTAssertTrue(events.allSatisfy{Calendar.current.component(.hour,from:$0.at)>=8})
   let started=try PortablePlan(PlanActions.markStarted(rows[0]));XCTAssertTrue(try ReminderRules.events([started],settings:PortableSettings.defaults,now:now).isEmpty)
  }
@@ -106,6 +106,7 @@ import XCTest
   let p=try PortablePlan.make(title:"Okul",date:"2026-11-13",start:"06:00").changing(["repeatType":.string("daily")]),batch=try RecurrenceRules.make(p,through:"2027-03-16"),plans=try batch.filter{$0.kind == .plan}.map(PortablePlan.init)
   let rows=SearchPresentation.rows(plans,records:batch,query:"Okul",today:"2026-11-13")
   XCTAssertEqual("1 rutin",SearchPresentation.label(rows));XCTAssertEqual(1,rows.count)
-  XCTAssertTrue(plans[0].awaiting(now:try PlanDates.instant(day:"2026-11-13",time:"10:00")));XCTAssertNil(plans[0].end)
+  XCTAssertTrue(plans[0].awaiting(now:try PlanDates.instant(day:"2026-11-13",time:"10:00")))
+  XCTAssertTrue(plans[0].awaiting(now:try PlanDates.instant(day:"2026-11-14",time:"00:01")));XCTAssertNil(plans[0].end)
  }
 }

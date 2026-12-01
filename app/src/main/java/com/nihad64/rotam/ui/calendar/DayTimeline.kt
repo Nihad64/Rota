@@ -55,9 +55,9 @@ object TimelineLayout {
             blocks.forEach { b->
                 val height=((b.to-b.from)*scale).dp
                 Column(Modifier.offset(x=labelWidth+laneWidth*b.lane,y=((b.from-firstHour*60)*scale).dp)
-                    .width(laneWidth-4.dp).height(height).clip(RoundedCornerShape(12.dp)).background(if(b.plan.isCompleted)Surface else SurfaceVariant)
+                    .width(laneWidth-4.dp).height(height).clip(RoundedCornerShape(12.dp)).background(if(b.plan.isCompleted)Success.copy(alpha=.12f) else Lilac)
                     .semantics{contentDescription="${b.plan.title}, ${PlanTime.label(b.plan)}"}.clickable{onEdit(b.plan.id)}.padding(horizontal=10.dp,vertical=6.dp)) {
-                    if(height>=30.dp)Text(b.plan.title,style=MaterialTheme.typography.labelLarge,color=if(b.plan.isCompleted)SubtleText else Primary,maxLines=if(height>=80.dp)2 else 1,overflow=TextOverflow.Ellipsis)
+                    if(height>=30.dp)Text(if(b.plan.isCompleted)"✓ ${b.plan.title}" else b.plan.title,style=MaterialTheme.typography.labelLarge,color=if(b.plan.isCompleted)Success else Primary,maxLines=if(height>=80.dp)2 else 1,overflow=TextOverflow.Ellipsis)
                     if(height>=64.dp)Text("${b.plan.startTime} – ${b.plan.endTime}",style=MaterialTheme.typography.labelSmall,color=SubtleText,maxLines=1,overflow=TextOverflow.Ellipsis)
                 }
             }

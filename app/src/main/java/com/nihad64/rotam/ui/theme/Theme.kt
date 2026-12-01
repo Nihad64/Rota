@@ -4,7 +4,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
-import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -45,10 +45,10 @@ val RotamShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
-private val DarkColors = darkColorScheme(
-    primary = Primary,
-    onPrimary = Background,
-    primaryContainer = Primary.copy(alpha = 0.18f),
+private fun paperColors() = (if (Appearance.night) androidx.compose.material3.darkColorScheme() else lightColorScheme()).copy(
+    primary = Accent,
+    onPrimary = if(Appearance.night)ActionInk else androidx.compose.ui.graphics.Color.White,
+    primaryContainer = HeroSurface,
     onPrimaryContainer = PrimaryVariant,
     secondary = Accent,
     background = Background,
@@ -59,6 +59,10 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = SubtleText,
     surfaceContainer = Surface,
     surfaceContainerHigh = SurfaceVariant,
+    secondaryContainer = Lilac,
+    onSecondary = ActionInk,
+    onSecondaryContainer = Primary,
+    onError = Background,
     outline = Outline,
     outlineVariant = Outline,
     inverseSurface = SurfaceVariant,
@@ -67,8 +71,9 @@ private val DarkColors = darkColorScheme(
     error = Danger
 )
 
-/** Şimdilik yalnızca koyu tema; açık tema ileride eklenecek. */
 @Composable
 fun RotamTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = DarkColors, typography = RotamTypography, shapes = RotamShapes, content = content)
+    val systemNight=androidx.compose.foundation.isSystemInDarkTheme()
+    androidx.compose.runtime.SideEffect{Appearance.updateSystem(systemNight)}
+    MaterialTheme(colorScheme = paperColors(), typography = RotamTypography, shapes = RotamShapes, content = content)
 }

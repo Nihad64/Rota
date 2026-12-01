@@ -10,6 +10,7 @@ extension FirebaseGateway {
  /** Compiled only for development; refuses any non-demo project before signing in. */
  func exerciseEmulatorContract()async throws->EmulatorProbe {
   guard let app=FirebaseApp.app(),app.options.projectID=="demo-rotam" else{throw RotamDataError.invalid("SDK sözleşme testi gerçek Firebase projesinde çalıştırılamaz.")}
+  guard Firestore.firestore().settings.host=="127.0.0.1:8080",!Firestore.firestore().settings.isSSLEnabled else{throw RotamDataError.invalid("Yalnız yerel demo Firestore bağlantısı kullanılabilir.")}
   let email="contract-\(UUID().uuidString.lowercased())@rotam.example.test",password="Synthetic-only-Rotam-2026!"
   let owner=try await Auth.auth().createUser(withEmail:email,password:password).user.uid
   defer{try? Auth.auth().signOut();UserDefaults.standard.removeObject(forKey:"active-sync-uid");UserDefaults.standard.removeObject(forKey:"active-preferences-uid")}
@@ -19,7 +20,8 @@ extension FirebaseGateway {
   FirebaseApp.configure(name:name,options:options)
   guard let second=FirebaseApp.app(name:name)else{throw RotamDataError.invalid("İkinci SDK istemcisi açılamadı.")}
   let auth=Auth.auth(app:second),db=Firestore.firestore(app:second)
-  auth.useEmulator(withHost:"127.0.0.1",port:9099);db.useEmulator(withHost:"127.0.0.1",port:8080)
+  auth.useEmulator(withHost:"127.0.0.1",port:9099)
+  let settings=db.settings;settings.host="127.0.0.1:8080";settings.isSSLEnabled=false;settings.cacheSettings=MemoryCacheSettings();db.settings=settings
   let secondOwner=try await auth.signIn(withEmail:email,password:password).user.uid
   guard secondOwner==owner else{throw RotamDataError.invalid("SDK hesapları uyuşmuyor.")}
   let seed=try PortablePlan.make(title:"Sentetik ortak plan",date:"2026-11-13",uid:"sdk-contract-plan").changing(["extraData":.string("{\"note\":\"İş / öğrenme\\nKorunmalı\",\"unknownFuture\":true}")])

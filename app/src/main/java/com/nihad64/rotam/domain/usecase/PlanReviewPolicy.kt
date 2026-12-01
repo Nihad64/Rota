@@ -10,7 +10,7 @@ object PlanReviewPolicy {
   val end=PlanTime.end(p)
   if(end!=null)return end<=now
   val start=PlanTime.start(p)
-  if(start!=null)return start.toLocalDate()<now.toLocalDate()
+  if(start!=null)return start<now
   return p.date<now.toLocalDate().toString()
  }
 }

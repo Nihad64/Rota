@@ -16,6 +16,7 @@ object PlanOutcome {
  fun record(p:Plan,status:Status,amount:Double?=null,target:Double?=null,now:LocalDateTime=LocalDateTime.now()):Plan {
   require(status!=Status.PARTIAL || (amount!=null&&target!=null&&amount.isFinite()&&target.isFinite()&&amount>0&&target>amount)) { "Kısmi miktar sıfırdan büyük ve hedeften küçük olmalı." }
   val extra=JSONObject(p.extraData)
+  if(status in listOf(Status.COMPLETED,Status.UNKNOWN,Status.NOT_DONE)&&RoutineSlots.times(p).isNotEmpty()){val checks=JSONObject();RoutineSlots.times(p).forEach{checks.put(it,status==Status.COMPLETED)};extra.put("routineChecks",checks)}
   val history=extra.optJSONArray("outcomeHistory")?:JSONArray()
   val event=JSONObject().put("status",status.name).put("at",now.toString()).put("date",p.date)
    .put("startTime",p.startTime?:JSONObject.NULL).put("endTime",p.endTime?:JSONObject.NULL).put("endDate",p.endDate?:JSONObject.NULL)
@@ -38,7 +39,7 @@ object PlanOutcome {
  }
  fun fresh(p:Plan):Plan {
   val e=JSONObject(p.extraData)
-  listOf("outcome","outcomeHistory","completedAmount","targetAmount","focusSegments","startedSchedule").forEach{e.remove(it)}
+  listOf("outcome","outcomeHistory","completedAmount","targetAmount","focusSegments","startedSchedule","routineChecks","goalDailyOverride").forEach{e.remove(it)}
   return p.copy(extraData=e.toString(),isCompleted=false,isSkipped=false)
  }
  fun fraction(p:Plan):Double?=when(status(p)) {

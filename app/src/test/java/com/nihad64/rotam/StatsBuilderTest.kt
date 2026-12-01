@@ -13,6 +13,12 @@ class StatsBuilderTest {
   val s=StatsBuilder.build(listOf(future,unknown,partial),emptyList(),StatsWindow(anchor=now.toLocalDate()),now)
   assertEquals(1,s.pending);assertEquals(1,s.awaiting);assertEquals(1,s.partial);assertEquals(0,s.notDone)
  }
+ @Test fun postponementHistorySurvivesMovementOutsideThePeriod(){
+  val old=Plan(title="Evrak",date="2026-11-10")
+  val moved=PlanOutcome.record(old,PlanOutcome.Status.POSTPONED,now=now).copy(date="2026-12-01")
+  val stats=StatsBuilder.build(listOf(moved),emptyList(),StatsWindow(anchor=now.toLocalDate()),now)
+  assertEquals(1,stats.postponed);assertEquals(0,stats.total);assertEquals(0,stats.notDone)
+ }
  @Test fun fullCalendarMonthAndWeekBoundariesAreUsed(){
   val window=StatsWindow(month=true,anchor=LocalDate.parse("2026-02-15"))
   val s=StatsBuilder.build(emptyList(),emptyList(),window,now)

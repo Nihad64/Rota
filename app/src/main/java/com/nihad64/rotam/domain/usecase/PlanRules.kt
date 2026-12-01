@@ -26,7 +26,11 @@ object PlanTime {
  if(p.endDate!=null&&p.endTime==null)return "Bitiş tarihi için bitiş saati seç."
  if(p.endDate!=null&&LocalDate.parse(p.endDate)<date)return "Bitiş tarihi başlangıçtan önce olamaz."
  if(start(p)!=null&&end(p)!=null&&!end(p)!!.isAfter(start(p)))return "Bitiş başlangıçtan sonra olmalı. Geceyi aşıyorsa bitiş tarihini seç."
- if(p.reminderEnabled&&reminder(p)==null)return "Saatsiz plan için ayrı bir hatırlatma saati seç."
+ val meta=org.json.JSONObject(p.extraData)
+ if(meta.has("goalTarget")&&(meta.opt("goalTarget") !is Number||!meta.optDouble("goalTarget").isFinite()||meta.optDouble("goalTarget")<=0||meta.optDouble("goalTarget")>1e12))return "Bugünkü hedef miktarı sıfırdan büyük bir sayı olmalı."
+ val raw=meta.optString("routineTimesDraft");if(raw.isNotBlank()){val times=raw.split(',', ';').map{it.trim()}.filter{it.isNotEmpty()};if(times.size>12)return "En fazla 12 saat ekleyebilirsin.";times.forEach{LocalTime.parse(it)}}
+ val slots=RoutineSlots.times(p);if(slots.size>12)return "En fazla 12 saat ekleyebilirsin."
+ if(p.reminderEnabled&&reminder(p)==null&&slots.isEmpty())return "Saatsiz plan için ayrı bir hatırlatma saati seç."
  if(p.reminderMinutes !in 0..10080)return "Hatırlatma süresi geçerli değil."
  if(p.repeatEvery !in 1..365)return "Tekrar aralığı 1–365 arasında olmalı."
  if(p.repeatType=="custom"&&p.repeatDays.split(',').none{it.toIntOrNull() in 1..7})return "En az bir tekrar günü seç."

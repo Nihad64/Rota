@@ -13,6 +13,16 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[28],application=android.app.Application::class)
 class SyncEngineTest {
+ @Test fun sameAnswerAtDifferentTimesPreservesAuditButDifferentAnswersStillConflict(){
+  val p=Plan(id=1,title="Okuma",date="2026-11-10",createdAt=1000,uid="plan")
+  fun rows(status:com.nihad64.rotam.domain.usecase.PlanOutcome.Status,minute:Int,amount:Double?=null)=CloudRecords.encode(BackupData(listOf(com.nihad64.rotam.domain.usecase.PlanOutcome.record(p,status,amount,if(amount!=null)20.0 else null,java.time.LocalDateTime.of(2026,11,10,12,minute))),emptyList(),emptyList()))
+  val local=rows(com.nihad64.rotam.domain.usecase.PlanOutcome.Status.COMPLETED,1);val remote=rows(com.nihad64.rotam.domain.usecase.PlanOutcome.Status.COMPLETED,2)
+  val merged=SyncMerge.merge(emptyMap(),local,remote);assertTrue(merged.canCommit)
+  val plan=CloudRecords.decode(merged.records).plans.single();assertTrue(plan.isCompleted);assertEquals(2,org.json.JSONObject(plan.extraData).getJSONArray("outcomeHistory").length())
+  assertEquals(merged.records,SyncMerge.merge(emptyMap(),remote,local).records)
+  assertFalse(SyncMerge.merge(emptyMap(),local,rows(com.nihad64.rotam.domain.usecase.PlanOutcome.Status.NOT_DONE,2)).canCommit)
+  assertFalse(SyncMerge.merge(emptyMap(),rows(com.nihad64.rotam.domain.usecase.PlanOutcome.Status.PARTIAL,1,7.0),rows(com.nihad64.rotam.domain.usecase.PlanOutcome.Status.PARTIAL,2,13.0)).canCommit)
+ }
  private fun records(title:String,uid:String="plan")=CloudRecords.encode(BackupData(listOf(Plan(id=1,title=title,date="2026-11-10",createdAt=1000,uid=uid)),emptyList(),emptyList()))
  private class Local(var value:Map<RecordKey,CloudRecord>):SyncLocalStore {
   override suspend fun records()=value
@@ -23,6 +33,35 @@ class SyncEngineTest {
   var writes=0
   override suspend fun read()=value
   override suspend fun write(expectedRevision:Long,records:Map<RecordKey,CloudRecord>):Long {if(expectedRevision!=value.revision)throw RemoteChangedException();beforeWrite();writes++;value=SyncEnvelope(value.revision+1,records);return value.revision}
+ }
+ @Test fun independentFieldsAndGeneratedCreationTimesMergeWithoutReview(){
+  val base=records("Önce");val key=base.keys.single()
+  fun change(record:CloudRecord,key:String,value:Any)=CloudRecord(record.key,CloudRecords.canonical(org.json.JSONObject(record.body).put(key,value)))
+  val local=mapOf(key to change(base.getValue(key),"title","Yeni başlık"));val remote=mapOf(key to change(base.getValue(key),"category","Okuma"))
+  val result=SyncMerge.merge(base,local,remote);assertTrue(result.canCommit)
+  val fields=org.json.JSONObject(result.records.getValue(key).body);assertEquals("Yeni başlık",fields.getString("title"));assertEquals("Okuma",fields.getString("category"))
+  val generated=SyncMerge.merge(emptyMap(),base,mapOf(key to change(base.getValue(key),"createdAt",2000)))
+  assertTrue(generated.canCommit)
+ }
+ @Test fun aRealConflictDoesNotBlockAnotherPlansAutomaticRoundTrip()=runBlocking{
+  val original=records("Başlık");val localData=records("Telefon")+records("Yeni yerel plan","new-local")
+  val remoteData=records("Mac")+records("Yeni bulut planı","new-remote")
+  val local=Local(localData);val remote=Remote(SyncEnvelope(2,remoteData));val baseline=Baseline(SyncEnvelope(1,original));val engine=SyncEngine(local,baseline,remote)
+  val review=engine.synchronize() as SyncResult.Conflicts
+  assertEquals(1,review.merged.conflicts.size);assertEquals(3,local.value.size);assertEquals(3,remote.value.records.size)
+  assertEquals("Telefon",org.json.JSONObject(local.value.getValue(original.keys.single()).body).getString("title"))
+  assertEquals("Mac",org.json.JSONObject(remote.value.records.getValue(original.keys.single()).body).getString("title"))
+  assertEquals(1,remote.writes)
+  engine.synchronize();assertEquals(1,remote.writes)
+  assertTrue(engine.resolve(review,true) is SyncResult.Complete)
+  assertEquals(local.value,remote.value.records)
+ }
+ @Test fun perRecordChoicesCanKeepDifferentDevicesAndRequireEveryDecision()=runBlocking{
+  val base=records("İlk","a")+records("İkinci","b");val local=Local(records("Telefon A","a")+records("Telefon B","b"));val remote=Remote(SyncEnvelope(2,records("Mac A","a")+records("Mac B","b")));val engine=SyncEngine(local,Baseline(SyncEnvelope(1,base)),remote)
+  val review=engine.synchronize() as SyncResult.Conflicts;val a=RecordKey(RecordKind.PLAN,"a");val b=RecordKey(RecordKind.PLAN,"b")
+  try{engine.resolve(review,mapOf(a to true));fail()}catch(_:IllegalArgumentException){}
+  assertTrue(engine.resolve(review,mapOf(a to true,b to false)) is SyncResult.Complete)
+  assertEquals("Telefon A",org.json.JSONObject(local.value.getValue(a).body).getString("title"));assertEquals("Mac B",org.json.JSONObject(local.value.getValue(b).body).getString("title"))
  }
  @Test fun firstUploadAndSecondDeviceRestoreShareStableIdentity()=runBlocking {
   val remote=Remote();val first=Local(records("Korunan plan"));val firstBase=Baseline()

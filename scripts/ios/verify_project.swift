@@ -12,5 +12,5 @@ for t in objects.values where t["isa"] as? String=="PBXNativeTarget"&&t["name"] 
 }
 precondition((app["fileSystemSynchronizedGroups"] as? [String])?.isEmpty==false)
 let configs=objects[app["buildConfigurationList"] as! String]!["buildConfigurations"] as! [String]
-for c in configs{let s=objects[c]!["buildSettings"] as! [String:Any];precondition((s["OTHER_LDFLAGS"] as? [String] ?? []).contains("-ObjC"))}
+for c in configs{let s=objects[c]!["buildSettings"] as! [String:Any];let flags=(s["OTHER_LDFLAGS"] as? [String]) ?? (s["OTHER_LDFLAGS"] as? String)?.split(whereSeparator:{$0.isWhitespace}).map(String.init) ?? [];precondition(flags.contains("-ObjC"))}
 print("App package links, synchronized folders and Objective-C categories verified")

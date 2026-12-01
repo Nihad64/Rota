@@ -31,7 +31,7 @@ private struct FocusSession:Codable {
    if session==nil{session=FocusSession(planID:uid)}
    guard let s=session else{return}
    guard s.planID==uid else{model.error="Başka bir planın açık odak oturumu var. Önce o planın Odaklan ekranına dönerek oturumu bitir.";session=nil;return}
-   if abs(Date().timeIntervalSince1970-ProcessInfo.processInfo.systemUptime-s.bootEstimate)>5 || ProcessInfo.processInfo.systemUptime<s.uptime{session?.focus += session?.segmentSeconds ?? 0;session?.segmentSeconds=0;session?.paused=true;session?.breakUptime=nil;model.toast="Telefon yeniden başlatılmış. Ölçülen süre korundu; devam etmek için molayı bitir."}
+   if abs(Date().timeIntervalSince1970-ProcessInfo.processInfo.systemUptime-s.bootEstimate)>5 || ProcessInfo.processInfo.systemUptime<s.uptime{session?.focus += session?.segmentSeconds ?? 0;session?.segmentSeconds=0;session?.paused=true;session?.breakUptime=nil;model.toast="Cihaz yeniden başlatılmış. Ölçülen süre korundu; devam etmek için molayı bitir."}
 
    try persist();await tick()
    ticker=Timer.publish(every:1,on:.main,in:.common).autoconnect().sink{[weak self]_ in Task{@MainActor [weak self] in await self?.tick()}}

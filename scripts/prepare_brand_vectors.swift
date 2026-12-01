@@ -60,6 +60,8 @@ print("Generated original-silhouette vectors: R=\(shapes[0].pixels.count)px, dia
 // Export the same native vector paths for iOS brand assets; no iOS runtime is implied.
 let svgPaths=shapes.enumerated().map{i,s in "<path fill=\"\(i==0 ? "#FFFFFF":"#FF803F")\" fill-rule=\"evenodd\" d=\"\(data(s.loops))\"/>"}.joined()
 try "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1024 1024\"><rect width=\"1024\" height=\"1024\" fill=\"#000000\"/>\(svgPaths)</svg>\n".write(to:root.appendingPathComponent("ios/Brand.svg"),atomically:true,encoding:.utf8)
+// The in-app mark is tightly framed and transparent; launcher art stays opaque.
+try "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"280 250 485 520\">\(svgPaths)</svg>\n".write(to:root.appendingPathComponent("ios/Rotam/Assets.xcassets/BrandMark.imageset/Brand.svg"),atomically:true,encoding:.utf8)
 let rendered=NSBitmapImageRep(bitmapDataPlanes:nil,pixelsWide:1024,pixelsHigh:1024,bitsPerSample:8,samplesPerPixel:4,hasAlpha:true,isPlanar:false,colorSpaceName:.deviceRGB,bytesPerRow:4096,bitsPerPixel:32)!
 NSGraphicsContext.saveGraphicsState()
 let graphics=NSGraphicsContext(bitmapImageRep:rendered)!

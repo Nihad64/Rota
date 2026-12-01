@@ -61,13 +61,13 @@ class SyncCoordinator(private val c:AppContainer) {
       }
      try {
       launch {
-       combine(c.db.planDao().observeSyncRecords(),c.db.goalDao().observeAll(),c.db.seriesDao().observeAll(),c.db.memoryDao().observeAll()){_,_,_,_->Unit}
+       combine(c.db.planDao().observeSyncRecords(),c.db.goalDao().observeAll(),c.db.seriesDao().observeAll(),c.db.memoryDao().observeAll(),c.db.goalRecordDao().observeAll()){_,_,_,_,_->Unit}
         .collect { request() }
       }
       requests.trySend(Unit)
       for(signal in requests) {
-       delay(1500)
-       if(session?.review==null)synchronize()
+       delay(350)
+       synchronize()
       }
      } finally { registration.remove() }
     }
@@ -105,7 +105,6 @@ class SyncCoordinator(private val c:AppContainer) {
   val uid=c.account.account.value?.uid
   if(uid==null||!allowed(uid)){mutable.value=stateWithoutSession();return@withLock true}
   val s=getSession(uid)
-  if(s.review!=null)return@withLock true
   mutable.value=CloudStatus.Working
   try {
    val result=s.engine.synchronize()
@@ -128,13 +127,16 @@ class SyncCoordinator(private val c:AppContainer) {
    false
   }
  }
- fun resolve(useLocal:Boolean) {scope.launch {lock.withLock {
+ fun resolve(useLocal:Boolean)=resolveSelection(null,useLocal,null)
+ fun resolve(choices:Map<RecordKey,Boolean>,expected:List<SyncConflict>)=resolveSelection(choices,false,expected)
+ private fun resolveSelection(choices:Map<RecordKey,Boolean>?,useLocal:Boolean,expected:List<SyncConflict>?) {scope.launch {lock.withLock {
   val s=session?:return@withLock
   val review=s.review?:return@withLock
   if(!allowed(s.uid))return@withLock
+  if(expected!=null&&expected!=review.merged.conflicts){mutable.value=CloudStatus.Review(review.merged.conflicts);return@withLock}
   mutable.value=CloudStatus.Working
   try {
-   val result=s.engine.resolve(review,useLocal)
+   val result=if(choices==null)s.engine.resolve(review,useLocal)else s.engine.resolve(review,choices)
    s.review=null
    if(allowed(s.uid))accept(s,result)
   } catch(e:CancellationException){throw e}
@@ -148,7 +150,7 @@ class SyncCoordinator(private val c:AppContainer) {
     c.scheduler.rescheduleAll()
     mutable.value=CloudStatus.Current(System.currentTimeMillis())
    }
-   is SyncResult.Conflicts->{s.review=result;mutable.value=CloudStatus.Review(result.merged.conflicts)}
+   is SyncResult.Conflicts->{s.review=result;if(result.appliedChanges)c.scheduler.rescheduleAll();mutable.value=CloudStatus.Review(result.merged.conflicts)}
    SyncResult.LocalChanged->{s.review=null;mutable.value=CloudStatus.Working;requests.trySend(Unit)}
   }
  }

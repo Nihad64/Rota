@@ -3,7 +3,7 @@ import Foundation
 public enum RecurrenceRules {
  public static func freshMetadata(_ text:String)throws->String{
   guard var e=try JSONValue.parse(text).fields else{throw RotamDataError.invalid("Rutin bilgisi doğrulanamadı.")}
-  let removed=["outcome","outcomeHistory","completedAmount","targetAmount","focusSegments","startedSchedule"]
+  let removed=["outcome","outcomeHistory","completedAmount","targetAmount","focusSegments","startedSchedule","routineChecks","goalDailyOverride"]
   if removed.allSatisfy({e[$0]==nil}){return text}
   for key in removed{e.removeValue(forKey:key)};return try JSONValue.object(e).canonical()
  }
@@ -49,7 +49,7 @@ public enum RecurrenceRules {
   var template=try plan.fields()
   template.removeValue(forKey:"seriesUid");template.removeValue(forKey:"originalDate")
   template["extraData"] = .string(try freshMetadata(template["extraData"]?.string ?? "{}"));template["focusSeconds"] = .integer(0)
-  let uid=UUID().uuidString.lowercased(),anchor=template["date"]?.string ?? ""
+  let uid=GoalTracking.planUID(goal:plan.uid,token:"routine-series"),anchor=template["date"]?.string ?? ""
   var s:[String:JSONValue]=["uid":.string(uid),"anchor":.string(anchor),"template":.object(template)]
   if let until=template["repeatUntil"]{s["untilDate"]=until}
   let series=try WireRecord(kind:.series,fields:s)

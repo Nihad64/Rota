@@ -1,14 +1,55 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp" android:background="@drawable/widget_background">
-<LinearLayout android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical">
-<ImageView android:layout_width="24dp" android:layout_height="28dp" android:src="@drawable/rotam_mark_vector" android:contentDescription="Rotam"/>
-<TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:paddingStart="8dp" android:paddingEnd="0dp" android:id="@+id/widget_heading" android:text="Bugün" android:textColor="#FFFFFF" android:textSize="16sp"/>
-<TextView android:id="@+id/widget_add" android:layout_width="48dp" android:layout_height="48dp" android:gravity="center" android:text="+" android:textSize="28sp" android:textColor="#FF803F" android:contentDescription="AI ile plan ekle"/>
-</LinearLayout>
-<TextView android:id="@+id/widget_progress" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#A2A6AD" android:textSize="12sp"/>
-<ProgressBar android:id="@+id/widget_bar" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginTop="6dp" android:progressTint="#FF803F" android:progressBackgroundTint="#373B40"/>
-<FrameLayout android:id="@+id/widget_body" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="10dp"><TextView android:id="@+id/widget_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="18sp" android:textColor="#FFFFFF" android:maxLines="2" android:ellipsize="end"/>
-<TextView android:id="@+id/widget_time" android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="4dp" android:textSize="12sp" android:textColor="#A2A6AD"/>
-<LinearLayout android:id="@+id/widget_rows" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"/></LinearLayout></FrameLayout>
-<TextView android:id="@+id/widget_done" android:layout_width="match_parent" android:layout_height="48dp" android:gravity="center_vertical" android:text="Tamamla" android:textColor="#FF803F" android:textSize="14sp"/>
-<TextView android:id="@+id/widget_awaiting" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="36dp" android:gravity="center_vertical" android:textColor="#FFB18A" android:textSize="12sp"/>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/week_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingHorizontal="5dp"
+    android:paddingVertical="2dp"
+    android:background="@drawable/widget_strip_background">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1">
+        <LinearLayout android:id="@+id/week_cell_0" style="@style/WeekDayCell">
+            <TextView android:id="@+id/week_name_0" style="@style/WeekDayLabel" android:text="Pzt"/>
+            <TextView android:id="@+id/week_stat_0" style="@style/WeekDate" android:text="16"/>
+            <TextView android:id="@+id/week_load_0" style="@style/WeekLoad" android:text="●"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/week_cell_1" style="@style/WeekDayCell">
+            <TextView android:id="@+id/week_name_1" style="@style/WeekDayLabel" android:text="Sal"/>
+            <TextView android:id="@+id/week_stat_1" style="@style/WeekDate" android:text="17"/>
+            <TextView android:id="@+id/week_load_1" style="@style/WeekLoad" android:text="●●●"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/week_cell_2" style="@style/WeekDayCell">
+            <TextView android:id="@+id/week_name_2" style="@style/WeekDayLabel" android:text="Çar"/>
+            <TextView android:id="@+id/week_stat_2" style="@style/WeekDate" android:text="18"/>
+            <TextView android:id="@+id/week_load_2" style="@style/WeekLoad" android:text="●●"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/week_cell_3" style="@style/WeekDayCell">
+            <TextView android:id="@+id/week_name_3" style="@style/WeekDayLabel" android:text="Per"/>
+            <TextView android:id="@+id/week_stat_3" style="@style/WeekDate" android:text="19"/>
+            <TextView android:id="@+id/week_load_3" style="@style/WeekLoad" android:text=""/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/week_cell_4" style="@style/WeekDayCell" android:background="@drawable/widget_week_square_dark">
+            <TextView android:id="@+id/week_name_4" style="@style/WeekDayLabel" android:text="Cum"/>
+            <TextView android:id="@+id/week_stat_4" style="@style/WeekDate" android:text="20"/>
+            <TextView android:id="@+id/week_load_4" style="@style/WeekLoad" android:text="●●"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/week_cell_5" style="@style/WeekDayCell">
+            <TextView android:id="@+id/week_name_5" style="@style/WeekDayLabel" android:text="Cmt"/>
+            <TextView android:id="@+id/week_stat_5" style="@style/WeekDate" android:text="21"/>
+            <TextView android:id="@+id/week_load_5" style="@style/WeekLoad" android:text="●"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/week_cell_6" style="@style/WeekDayCell">
+            <TextView android:id="@+id/week_name_6" style="@style/WeekDayLabel" android:text="Paz"/>
+            <TextView android:id="@+id/week_stat_6" style="@style/WeekDate" android:text="22"/>
+            <TextView android:id="@+id/week_load_6" style="@style/WeekLoad" android:text=""/>
+        </LinearLayout>
+    </LinearLayout>
+    <include layout="@layout/widget_agenda_line"/>
+ <LinearLayout android:id="@+id/week_up_next" android:visibility="gone" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:paddingHorizontal="6dp" android:orientation="vertical" android:gravity="center_vertical">
+  <TextView android:id="@+id/week_caption" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Sıradaki · 09.00" android:textSize="12sp" android:textColor="#FFAD81" android:singleLine="true"/>
+  <TextView android:id="@+id/week_next_title" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="20 sayfa oku" android:textSize="16sp" android:textStyle="bold" android:textColor="#FFFFFF" android:singleLine="true" android:ellipsize="end"/>
+ </LinearLayout>
 </LinearLayout>

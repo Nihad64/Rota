@@ -1,5 +1,6 @@
 package com.nihad64.rotam.ui.settings
 
+import kotlinx.coroutines.tasks.await
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -11,6 +12,34 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
 class SettingsViewModel(private val c:AppContainer, private val authenticate:suspend (android.app.Activity)->Unit = {c.account.signIn(it)}):ViewModel() {
+    private var reportRequest:Pair<String,String>?=null
+    val reportStatus=MutableStateFlow<String?>(null)
+    fun clearReportStatus(){if(reportStatus.value!="Gönderiliyor…")reportStatus.value=null}
+    fun sendReport(message:String){
+        val uid=c.account.account.value?.uid?:return
+        val body=message.trim()
+        if(body.length !in 1..4000||reportStatus.value=="Gönderiliyor…")return
+        reportStatus.value="Gönderiliyor…"
+        viewModelScope.launch {
+            try {
+                c.account.assertActive(uid)
+                val db=com.google.firebase.firestore.FirebaseFirestore.getInstance()
+                val id=reportRequest?.takeIf{it.first==body}?.second?:java.util.UUID.randomUUID().toString().also{reportRequest=body to it}
+                val ref=db.document("users/$uid/bugReports/$id");val receipt=db.document("users/$uid/reportQuota/state")
+                db.runTransaction{tx->
+                    c.account.assertActive(uid)
+                    val old=tx.get(receipt)
+                    if(old.getString("lastReportId")==id)return@runTransaction true
+                    tx.set(ref,mapOf("message" to body,"version" to com.nihad64.rotam.BuildConfig.VERSION_NAME,"createdAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+                    tx.set(receipt,mapOf("lastReportId" to id,"lastReportAt" to com.google.firebase.firestore.FieldValue.serverTimestamp()))
+                    true
+                }.await()
+                c.account.assertActive(uid)
+                reportRequest=null;reportStatus.value="Geliştiricinin gelen kutusuna iletildi."
+            }catch(cancel:CancellationException){throw cancel}
+            catch(e:Exception){if(c.account.account.value?.uid==uid)reportStatus.value="Gönderilemedi. Bir dakika bekleyip yeniden deneyebilirsin; mesajın korundu."}
+        }
+    }
     val reminderError=c.scheduler.error
     fun retryReminders()=run{c.scheduler.error.value=null;c.scheduler.rescheduleAll()}
     val preferenceStatus=c.preferenceSync.status
@@ -23,6 +52,7 @@ class SettingsViewModel(private val c:AppContainer, private val authenticate:sus
     fun enableSync(){message.value=c.sync.enable()}
     fun disableSync()=c.sync.disable()
     fun syncNow()=c.sync.request()
+    fun resolveSyncChoices(choices:Map<com.nihad64.rotam.data.sync.RecordKey,Boolean>,expected:List<com.nihad64.rotam.data.sync.SyncConflict>){c.sync.resolve(choices,expected)}
     fun resolveSync(useLocal:Boolean)=c.sync.resolve(useLocal)
     data class MemoryDraft(val before:com.nihad64.rotam.data.model.UserMemory?=null)
     val memoryDraft=MutableStateFlow<MemoryDraft?>(null)

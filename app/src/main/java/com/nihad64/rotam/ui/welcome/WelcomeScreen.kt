@@ -31,16 +31,10 @@ import com.nihad64.rotam.ui.theme.*
  LaunchedEffect(account){if(account!=null)onContinue()}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=28.dp,vertical=24.dp),verticalArrangement=Arrangement.spacedBy(22.dp)){
   RotamLogo(44.dp)
-  Text("Gününe yer aç.",fontSize=40.sp,lineHeight=44.sp,fontWeight=FontWeight.Bold)
-  Text("Aklındakini anlat. Birlikte planlayalım, kendi ritminde ilerle.",style=MaterialTheme.typography.bodyLarge,color=SubtleText)
-  Canvas(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(topStart=32.dp,topEnd=32.dp,bottomStart=32.dp,bottomEnd=72.dp)).background(Surface)){
-   val path=Path().apply{moveTo(size.width*.15f,size.height*1.1f);cubicTo(size.width*.8f,size.height*.68f,size.width*.1f,size.height*.6f,size.width*.62f,size.height*.24f)}
-   drawPath(path,Primary,style=Stroke(width=24.dp.toPx(),cap=StrokeCap.Round))
-   val c=androidx.compose.ui.geometry.Offset(size.width*.62f,size.height*.24f)
-   val diamond=Path().apply{moveTo(c.x,c.y-12.dp.toPx());lineTo(c.x+12.dp.toPx(),c.y);lineTo(c.x,c.y+12.dp.toPx());lineTo(c.x-12.dp.toPx(),c.y);close()}
-   drawPath(diamond,Accent)
-  }
-  Button(onClick={vm.signIn(context)},enabled=!busy&&vm.accountConfigured,modifier=Modifier.fillMaxWidth().heightIn(min=56.dp),colors=ButtonDefaults.buttonColors(containerColor=Primary,contentColor=Background)){
+  androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(com.nihad64.rotam.R.drawable.welcome_route),null,Modifier.fillMaxWidth().aspectRatio(1.78f).clip(RoundedCornerShape(20.dp)),contentScale=androidx.compose.ui.layout.ContentScale.Crop)
+  Text("Hoş geldin",style=MaterialTheme.typography.displayMedium)
+  Text("İlk planını oluştur, gününe yer aç.",style=MaterialTheme.typography.bodyLarge,color=SubtleText)
+  Button(onClick={vm.signIn(context)},enabled=!busy&&vm.accountConfigured,modifier=Modifier.fillMaxWidth().heightIn(min=56.dp),colors=ButtonDefaults.buttonColors(containerColor=Accent,contentColor=Background)){
    if(busy){CircularProgressIndicator(Modifier.size(20.dp),strokeWidth=2.dp);Spacer(Modifier.width(12.dp))}
    Text(if(busy)"Hesabın bağlanıyor…"else"Google ile devam et")
   }

@@ -29,30 +29,30 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 import java.util.Locale
 @OptIn(ExperimentalLayoutApi::class)
-@Composable fun SearchScreen(c:AppContainer,onBack:()->Unit,onEdit:(Long)->Unit,onAsk:(String)->Unit={}){val all by c.planRepo.observeAll().collectAsStateWithLifecycle(emptyList());val series by remember(c){c.db.seriesDao().observeAll()}.collectAsStateWithLifecycle(emptyList());var query by rememberSaveable{mutableStateOf("")};var filter by rememberSaveable{mutableIntStateOf(0)};var category by rememberSaveable{mutableStateOf<String?>(null)};val scope=rememberCoroutineScope();var bulk by remember{mutableStateOf(false)};var showFilters by remember{mutableStateOf(false)}
+@Composable fun SearchScreen(c:AppContainer,onBack:()->Unit,onEdit:(Long)->Unit,onAsk:(String)->Unit={}){val all by c.planRepo.observeAll().collectAsStateWithLifecycle(emptyList());var query by rememberSaveable{mutableStateOf("")};var filter by rememberSaveable{mutableIntStateOf(0)};var category by rememberSaveable{mutableStateOf<String?>(null)};val scope=rememberCoroutineScope();var bulk by remember{mutableStateOf(false)};var showFilters by remember{mutableStateOf(false)}
  val today=LocalDate.now().toString()
  val keyboard=LocalSoftwareKeyboardController.current
  val cfg by c.settings.settings.collectAsStateWithLifecycle(com.nihad64.rotam.data.prefs.Settings())
  var pendingAi by remember{mutableStateOf<String?>(null)}
  var found by remember{mutableStateOf(PlanSearchResult("",emptyList()))}
- LaunchedEffect(query,all,today){delay(120);found=withContext(Dispatchers.Default){PlanSearch.search(query,all)}}
+ LaunchedEffect(query,all,today){delay(120);found=withContext(Dispatchers.Default){PlanSearch.search(query,all.filter { plan -> com.nihad64.rotam.data.repository.GoalAgenda.marksCalendar(plan) && (query.isNotBlank() || ((plan.endDate ?: plan.date)>=today && !com.nihad64.rotam.domain.usecase.PlanReviewPolicy.awaiting(plan,java.time.LocalDateTime.now()))) })}}
  val searching=found.query!=query
  fun submit(){keyboard?.hide();if(PlanSearch.needsAssistant(query)){if(cfg.sharePlans&&cfg.aiContextVersion>=2)onAsk(query)else pendingAi=query}}
  val list=found.plans.filter{p->(category==null||p.category==category)&&when(filter){1->!p.isCompleted&&!p.isSkipped;2->p.isCompleted;3->com.nihad64.rotam.domain.usecase.PlanReviewPolicy.awaiting(p);4->p.isSkipped;else->true}}
- val entries=remember(list,series,query,today){SearchPresentation.entries(list,series,query)}
- LazyColumn(modifier=Modifier.fillMaxSize().testTag("search-list"),contentPadding=PaddingValues(24.dp,24.dp,24.dp,100.dp),verticalArrangement=Arrangement.spacedBy(16.dp)){
- item{PageHeader("Planlarında ara","Bir sözcük, bir tarih veya aklındaki soru.",onBack)}
- item{Row{RotamField(query,{query=it.take(5000)},"Örn. Mayıs 2024 · geçen hafta yaptıklarım",Modifier.weight(1f),onSearch={submit()});IconButton(onClick={showFilters=!showFilters}){Icon(Icons.Outlined.FilterList,"Arama filtreleri")}}}
+ val entries=remember(list,query,today){SearchPresentation.entries(list,emptyList(),query)}
+ LazyColumn(modifier=Modifier.fillMaxSize().testTag("search-list"),contentPadding=PaddingValues(24.dp,12.dp,24.dp,72.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
+ item{PageHeader("Planlarında ara",onBack=onBack)}
+ item{Row{RotamField(query,{query=it.take(5000)},"Plan adı veya tarih",Modifier.weight(1f),onSearch={submit()});IconButton(onClick={showFilters=!showFilters}){Icon(Icons.Outlined.FilterList,"Arama filtreleri")}}}
  if(showFilters)item{FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){listOf("Tümü","Bekleyen","Tamamlanan","Gözden geçir","Atlanan").forEachIndexed{i,t->SelectChip(t,filter==i,{filter=i})}}}
- if(showFilters)item{FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){SelectChip("Her kategori",category==null,{category=null});Category.entries.forEach{cat->SelectChip(cat.label,category==cat.key,{category=cat.key})}}}
+ if(showFilters)item{FlowRow(horizontalArrangement=Arrangement.spacedBy(8.dp)){SelectChip("Her kategori",category==null,{category=null});all.filter{!it.isDeleted}.map{it.category}.distinct().sortedBy{categoryLabel(it)}.forEach{cat->SelectChip(categoryLabel(cat),category==cat,{category=cat})}}}
  if(searching)item{LinearProgressIndicator(Modifier.fillMaxWidth())}
  if(!searching&&found.explanation!=null)item{Text(found.explanation!!,color=SubtleText,style=MaterialTheme.typography.bodySmall)}
  if(!searching&&found.answer!=null&&PlanSearch.normalize(query).contains("kac"))item{RotamCard(Modifier.fillMaxWidth()){Diamond();Spacer(Modifier.height(12.dp));Text(found.answer!!,style=MaterialTheme.typography.bodyLarge)}}
  if(PlanSearch.needsAssistant(query))item{Text("Değişiklik önce taslak olarak gösterilir. Sen onaylamadan kaydedilmez.",color=SubtleText);PrimaryButton("Soruyu gönder",{submit()},Modifier.fillMaxWidth())}
  item{SectionTitle(SearchPresentation.countLabel(entries),trailing={if(filter==3&&list.isNotEmpty())TextButton(onClick={bulk=true}){Text("Yarına taşı")}})}
- if(entries.isEmpty()&&!searching&&!found.needsAssistant)item{EmptyState("Eşleşen plan yok.","Başka bir sözcük veya filtre dene.",null,{})}
+ if(entries.isEmpty()&&!searching&&!found.needsAssistant)item{if(query.isBlank()&&filter==0&&category==null)Text("Yaklaşan plan yok. Geçmiş planlarını arayabilirsin.",color=SubtleText) else EmptyState("Eşleşen plan yok.","Başka bir sözcük veya filtre dene.",null,{})}
  items(entries,key={it.key}){entry->when(entry){
-  is SearchEntry.Single->{val p=entry.plan;Column{Text(TrFormat.full(LocalDate.parse(p.date)),style=MaterialTheme.typography.labelSmall,color=SubtleText);PlanCard(p,{scope.launch{c.completePlan(p);c.offerUndo("Plan güncellendi",p)}},{onEdit(p.id)})}}
+  is SearchEntry.Single->{val p=entry.plan;RotamCard(Modifier.fillMaxWidth(),highlight=true){Text(TrFormat.full(LocalDate.parse(p.date)),style=MaterialTheme.typography.labelSmall,color=SubtleText);PlanCard(p,{scope.launch{c.completePlan(p)}},{onEdit(p.id)})}}
   is SearchEntry.Routine->RoutineSearchCard(entry,onEdit)
  }}
  }

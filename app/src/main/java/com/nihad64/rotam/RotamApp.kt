@@ -33,10 +33,26 @@ class AppContainer(val app: Application) {
     suspend fun initialize() = initLock.withLock {
         if (ready.value) return@withLock
         try { LegacyMigration(app, db).run(); settings.migrate()
+            val draftPrefs=app.getSharedPreferences("rotam_drafts",0)
+            if(!draftPrefs.getBoolean("owner-scope-migrated",false)){
+                val owner=app.getSharedPreferences("rotam_cloud_sync",0).getString("bound_uid",null)?:account.account.value?.uid?:"local-guest"
+                val hash=java.security.MessageDigest.getInstance("SHA-256").digest(owner.toByteArray()).joinToString(""){"%02x".format(it)}
+                val edit=draftPrefs.edit();draftPrefs.all.filter{(key,value)->value is String&&(key=="templates"||key=="new"||key=="routine"||key.startsWith("new-goal-")||key.startsWith("routine-goal-"))}.forEach{(key,value)->edit.putString("$key-$hash",value as String)}
+                check(edit.putBoolean("owner-scope-migrated",true).commit())
+            }
             planRepo.ensure(java.time.LocalDate.now().minusDays(30), java.time.LocalDate.now().plusDays(400))
             ready.value=true; startupError.value=null; sync.start(); preferenceSync.start()
-            startReminderObserver()
+            startReminderObserver();startAccountBoundaryObserver()
         } catch (e:Exception) { startupError.value="Eski veriler aktarılırken işlem durdu. Kaynak veriler ve yedeği korundu. Yeniden deneyebilirsin."; throw e }
+    }
+
+    private fun startAccountBoundaryObserver(){
+        CoroutineScope(SupervisorJob()+Dispatchers.IO).launch {
+            combine(account.account,sync.status){_,_->com.nihad64.rotam.security.DatasetAccess.allowed(app)}.distinctUntilChanged().collect{allowed->
+                if(!allowed){focus.active.value?.let{focus.pauseIf(it)}}
+                scheduler.rescheduleAll();com.nihad64.rotam.widget.TodayWidget.refresh(app)
+            }
+        }
     }
 
     @OptIn(FlowPreview::class)
@@ -51,6 +67,7 @@ class AppContainer(val app: Application) {
     val settings = SettingsStore(app)
     val planRepo = PlanRepository(db)
     val goalRepo = GoalRepository(db)
+    val goalLedger = com.nihad64.rotam.data.repository.GoalLedger(db)
     val focus = FocusTracker(app, planRepo)
     val scheduler = ReminderScheduler(app, planRepo, settings)
     val account = com.nihad64.rotam.data.account.AccountService(app)

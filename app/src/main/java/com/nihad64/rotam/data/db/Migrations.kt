@@ -29,4 +29,8 @@ val V3_4=object:Migration(3,4){override fun migrate(db:SupportSQLiteDatabase){
  db.execSQL("CREATE INDEX index_memories_ownerUid ON memories(ownerUid)")
 }}
 
+val V4_5=object:Migration(4,5){override fun migrate(db:SupportSQLiteDatabase){
+ db.execSQL("ALTER TABLE goals ADD COLUMN details TEXT NOT NULL DEFAULT '{}'")
+ db.execSQL("CREATE TABLE IF NOT EXISTS goal_records(uid TEXT NOT NULL,kind TEXT NOT NULL,body TEXT NOT NULL,PRIMARY KEY(uid))")
+}}
 }

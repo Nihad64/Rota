@@ -53,9 +53,8 @@ class PlanFlowTest {
         ui.onNodeWithText("Başlat").assertDoesNotExist()
         ui.onNodeWithText("Rotam AI").assertDoesNotExist()
         shot("01-home")
-        ui.onNodeWithTag("home-list").performScrollToNode(hasText("Plan ekle"))
-        ui.onAllNodesWithText("Plan ekle").onFirst().performClick()
-        ui.onNodeWithText("Birlikte planlayalım").assertIsDisplayed()
+        ui.onNodeWithContentDescription("Plan ekle").performClick()
+        ui.onNodeWithText("Ne planlıyorsun?").assertIsDisplayed()
         shot("02-ai-first")
         ui.onNodeWithText("Kendin oluştur").performClick()
         ui.waitUntil(10000){ui.onAllNodesWithText("Yeni plan").fetchSemanticsNodes().isNotEmpty()}
@@ -65,7 +64,6 @@ class PlanFlowTest {
         ui.onNode(hasSetTextAction()).performTextInput("Saatsiz test planı")
         ui.waitUntil(10000){ui.onNode(hasSetTextAction()).isDisplayed()}
         ui.onNode(hasSetTextAction()).assertIsDisplayed()
-        ui.onNodeWithText("Zaman").performScrollTo().assertIsDisplayed()
         // Optional endpoints stay collapsed until requested. Opening them must
         // not assign a default time to an otherwise untimed plan.
         ui.onNodeWithText("Saat").performScrollTo().performClick()
@@ -100,7 +98,6 @@ class PlanFlowTest {
         ui.onNodeWithText("Planını düzenle").assertIsDisplayed()
         ui.onNodeWithText("Değişiklikleri kaydet").assertIsDisplayed()
         shot("04-edit")
-        ui.onNodeWithText("Zaman").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("Tekrar").performScrollTo().assertIsDisplayed()
         ui.onNode(hasText("Saatsiz test planı") and hasSetTextAction()).performScrollTo().performTextReplacement("Düzenlenmiş saatsiz plan")
         // Invoke the already-verified button without racing the soft keyboard's
@@ -113,7 +110,7 @@ class PlanFlowTest {
         ui.onNodeWithContentDescription("Geri").performClick()
         ui.waitUntil(10000){ui.onAllNodesWithContentDescription("Takvim").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithContentDescription("Takvim").performClick()
-        ui.waitUntil(10000){ui.onAllNodesWithText("Günlerine uzaktan bir bakış.").fetchSemanticsNodes().isNotEmpty()}
+        ui.waitUntil(10000){ui.onAllNodesWithText("Takvim").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithText("Gün").performClick()
         shot("05-calendar-day")
         ui.onNodeWithContentDescription("Rutinler").performClick()
@@ -124,7 +121,7 @@ class PlanFlowTest {
         shot("07-settings")
         ui.onNodeWithContentDescription("Takvim").performClick()
         ui.onNodeWithText("İlerlemem").performClick()
-        ui.waitUntil(10000){ui.onAllNodesWithText("İlerlemeni gör, ritmini koru.").fetchSemanticsNodes().isNotEmpty()}
+        ui.waitUntil(10000){ui.onAllNodesWithText("Hafta").fetchSemanticsNodes().isNotEmpty()}
         ui.onNodeWithText("Ay").performClick()
         shot("08-statistics")
     }

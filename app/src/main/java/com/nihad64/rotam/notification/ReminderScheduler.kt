@@ -43,7 +43,6 @@ class ReminderScheduler(private val context:Context,private val repo:PlanReposit
   prepare(p)
   if(!s.remindersEnabled||!ReminderPolicy.enabled(p)||prefs.getBoolean("v2_muted_${p.id}",false))return null
   val automatic=ReminderPolicy.mode(p)==ReminderPolicy.Mode.AUTO
-  if(automatic&&dailyCount(now)>=ReminderPolicy.MaxPerDay)return null
   val retry=prefs.getLong("v2_retry_at_${p.id}",0)
   if(retry>now)return Target(p,retry,prefs.getString("v2_retry_event_${p.id}",null)?:return null)
   val snooze=prefs.getLong("v2_snooze_${p.id}",0)
@@ -71,21 +70,15 @@ class ReminderScheduler(private val context:Context,private val repo:PlanReposit
   prefs.edit().putInt("v2_snoozes_${p.id}",count+1).putLong("v2_snooze_${p.id}",clock()+30*60000L).apply()
   removeAlarm(p.id);target(p,settings.current(),emptyList())?.let{install(it)}
  }
- suspend fun dismiss(p:Plan)=lock.withLock{prefs.edit().putBoolean("v2_muted_${p.id}",true).apply();cancel(p.id)}
+ suspend fun dismiss(p:Plan)=lock.withLock{if(RoutineSlots.times(p).isEmpty()){prefs.edit().putBoolean("v2_muted_${p.id}",true).apply();cancel(p.id)}else manager.cancel("plan:${p.id}",0)}
  /** Posting and the global automatic budget share a lock, including simultaneous alarms. */
  suspend fun deliver(p:Plan,token:String?,event:String,at:Long,post:()->Unit):Boolean=lock.withLock {
+  if(!com.nihad64.rotam.security.DatasetAccess.allowed(context))return@withLock false
   val now=clock();val s=settings.current()
   if(token==null||token!="${ReminderPolicy.signature(p)}:$event:$at"||prefs.getString("v2_token_${p.id}",null)!=token||!s.remindersEnabled||!ReminderPolicy.enabled(p)||prefs.getBoolean("v2_muted_${p.id}",false)||!notificationsAllowed())return@withLock false
   if(at>now+1000||now-at>6*3600000L)return@withLock false
   if(ReminderPolicy.quietAdjusted(LocalDateTime.ofInstant(Instant.ofEpochMilli(now),ZoneId.systemDefault()),s)!=LocalDateTime.ofInstant(Instant.ofEpochMilli(now),ZoneId.systemDefault()))return@withLock false
   val automatic=ReminderPolicy.mode(p)==ReminderPolicy.Mode.AUTO
-  if(automatic&&dailyCount(now)>=ReminderPolicy.MaxPerDay)return@withLock false
-  val last=prefs.getLong("v2_last_auto",0)
-  if(automatic&&now-last<15*60000L){
-   val deferred=millis(ReminderPolicy.quietAdjusted(LocalDateTime.ofInstant(Instant.ofEpochMilli(last+15*60000L),ZoneId.systemDefault()),s))
-   prefs.edit().putLong("v2_retry_at_${p.id}",deferred).putString("v2_retry_event_${p.id}",event).apply()
-   return@withLock false
-  }
   post()
   val consumed=prefs.getStringSet("v2_done_${p.id}",emptySet()).orEmpty().toMutableSet();consumed.add(event)
   if(event.startsWith("snooze"))ReminderPolicy.events(p,s).filter{millis(it.at)<=now}.forEach{consumed.add(it.key)}
@@ -99,8 +92,12 @@ class ReminderScheduler(private val context:Context,private val repo:PlanReposit
  }
  suspend fun rescheduleAll()=kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO){lock.withLock{
   com.nihad64.rotam.widget.TodayWidget.refresh(context)
+  if(!com.nihad64.rotam.security.DatasetAccess.allowed(context)){
+   prefs.getStringSet("scheduled",emptySet()).orEmpty().mapNotNull{it.toLongOrNull()}.forEach{removeAlarm(it)}
+   prefs.edit().putStringSet("scheduled",emptySet()).apply();manager.cancelAll();return@withLock
+  }
   val today=Instant.ofEpochMilli(clock()).atZone(ZoneId.systemDefault()).toLocalDate();repo.ensure(today,today.plusDays(400));val s=settings.current()
-  val pending=repo.pendingBetween(LocalDate.of(1970,1,1),today.plusDays(400))
+  val pending=repo.pendingBetween(LocalDate.of(1970,1,1),today.plusDays(22))
   val byId=pending.associateBy{it.id}
   prefs.getStringSet("scheduled",emptySet()).orEmpty().mapNotNull{it.toLongOrNull()}.forEach{id->removeAlarm(id);if(byId[id]?.let{!ReminderPolicy.enabled(it)}!=false)manager.cancel("plan:$id",0)}
   prefs.edit().putStringSet("scheduled",emptySet()).apply()

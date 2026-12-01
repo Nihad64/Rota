@@ -3,6 +3,7 @@ package com.nihad64.rotam.ui.stats
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -34,24 +35,36 @@ import java.time.LocalDate
 @Composable fun StatsScreen(vm:StatsViewModel,onBack:()->Unit,onPlan:(Long)->Unit={}) {
  val s by vm.state.collectAsStateWithLifecycle();val motion=rememberMotionEnabled();var picker by remember{mutableStateOf(false)}
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal=24.dp,vertical=18.dp),verticalArrangement=Arrangement.spacedBy(22.dp)) {
-  PageHeader("İlerlemem",onBack=onBack,action={TextButton(onClick=vm::today){Text("Bugün")}})
-  Text("İlerlemeni gör, ritmini koru.",color=SubtleText)
+  PageHeader("Gün dökümü",onBack=onBack,action={TextButton(onClick=vm::today){Text("Bugün")}})
   SegmentedToggle(listOf("Hafta","Ay"),if(s.month)1 else 0,{vm.setPeriod(if(it==0)7 else 30)})
   Row(verticalAlignment=Alignment.CenterVertically){
    IconButton(onClick={vm.shift(-1)}){Icon(Icons.Outlined.ChevronLeft,"Önceki dönem")}
    Text("${TrFormat.dayMonth(s.from)} – ${TrFormat.dayMonth(s.to)} ${s.to.year}",modifier=Modifier.weight(1f),textAlign=TextAlign.Center,style=MaterialTheme.typography.titleSmall)
    IconButton(onClick={vm.shift(1)}){Icon(Icons.Outlined.ChevronRight,"Sonraki dönem")}
   }
-  RotamCard(Modifier.fillMaxWidth()) {
+  RotamCard(Modifier.fillMaxWidth(),highlight=true) {
    Row(verticalAlignment=Alignment.CenterVertically){Diamond();Spacer(Modifier.width(10.dp));Text("Planlarım",color=SubtleText)}
    Spacer(Modifier.height(12.dp));Text("${s.totalDone} / ${s.total}",style=MaterialTheme.typography.displaySmall)
    Text("plan tamamlandı",color=SubtleText)
    Spacer(Modifier.height(18.dp))
-   SegmentedProgress(s.totalDone,s.total)
+   if(!s.month && s.week.isNotEmpty()){
+    val peak=s.week.maxOf{it.done}.coerceAtLeast(1)
+    Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.Bottom) {
+     s.week.forEach{day->
+      Column(Modifier.weight(1f).clickable{vm.select(day.date)}.semantics(mergeDescendants=true){contentDescription="${TrFormat.full(day.date)}, ${day.done} plan tamamlandı"},horizontalAlignment=Alignment.CenterHorizontally){
+       Text(day.done.toString(),style=MaterialTheme.typography.labelMedium)
+       Box(Modifier.padding(vertical=4.dp).width(16.dp).height((2+44*day.done.toFloat()/peak).dp).background(Accent,androidx.compose.foundation.shape.RoundedCornerShape(4.dp)))
+       Text(TrFormat.dayShort[day.date.dayOfWeek.value-1],style=MaterialTheme.typography.labelSmall)
+      }
+     }
+    }
+   }else SegmentedProgress(s.totalDone,s.total)
    Spacer(Modifier.height(14.dp))
    Text("${s.pending} sırada · ${s.awaiting} yanıt bekliyor",color=SubtleText,style=MaterialTheme.typography.bodyMedium)
-   if(s.partial>0||s.notDone>0)Text("${s.partial} kısmen yapıldı · ${s.notDone} yapılmadı bildirildi",color=SubtleText,style=MaterialTheme.typography.bodySmall)
-   if(s.total==0)Text("Bu dönemde kayıt yok. İlk adımınla başlar.",color=SubtleText,modifier=Modifier.padding(top=10.dp))
+   Text("${s.partial} kısmen yapıldı · ${s.notDone} yapılmadı bildirildi",color=SubtleText,style=MaterialTheme.typography.bodySmall)
+   Text("${s.postponed} erteleme kaydı · önceki plan gününe göre",color=SubtleText,style=MaterialTheme.typography.bodySmall)
+   if(s.total>0)Text("${s.notDone} plan açıkça yapılmadı. ${s.partial} plan kısmen tamamlandı. ${s.awaiting} planın sonucu hâlâ yanıt bekliyor.",style=MaterialTheme.typography.bodyMedium)
+   if(s.total==0)Text("Bu dönemde kayıt yok.",color=SubtleText,modifier=Modifier.padding(top=10.dp))
   }
   if(s.routines.isNotEmpty()) {
    Text("Rutinlerim",style=MaterialTheme.typography.titleLarge)
@@ -73,13 +86,13 @@ import java.time.LocalDate
   if(s.selectedPlans.isEmpty())Text("Bu gün için plan kaydı yok.",color=SubtleText)
   s.selectedPlans.forEach{p->
    Row(Modifier.fillMaxWidth().clickable{onPlan(p.id)}.padding(vertical=10.dp),verticalAlignment=Alignment.CenterVertically){
-    CategoryIcon(p.categoryEnum,40.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(p.title,style=MaterialTheme.typography.titleMedium);Text(com.nihad64.rotam.domain.usecase.PlanTime.label(p),color=SubtleText,style=MaterialTheme.typography.bodyMedium)}
+    CategoryIcon(p.category,40.dp);Spacer(Modifier.width(12.dp));Column(Modifier.weight(1f)){Text(p.title,style=MaterialTheme.typography.titleMedium);Text(com.nihad64.rotam.domain.usecase.PlanTime.label(p),color=SubtleText,style=MaterialTheme.typography.bodyMedium)}
     Icon(if(p.isCompleted)Icons.Outlined.CheckCircle else Icons.Outlined.ChevronRight,null,tint=if(p.isCompleted)Accent else SubtleText)
    }
   }
   if(s.byCategory.isNotEmpty()) {
    HorizontalDivider(color=Outline);Text("Tamamlanan planlar",style=MaterialTheme.typography.titleLarge)
-   s.byCategory.forEach{(category,count)->Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){CategoryIcon(category,32.dp);Spacer(Modifier.width(10.dp));Text(category.label,modifier=Modifier.weight(1f));Text("$count")}}
+   s.byCategory.forEach{(category,count)->Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){CategoryIcon(com.nihad64.rotam.data.model.Category.fromKey(category),32.dp);Spacer(Modifier.width(10.dp));Text(category,modifier=Modifier.weight(1f));Text("$count")}}
   }
   Text("Planlanan aralıklar: ${s.plannedMinutes/60} sa ${s.plannedMinutes%60} dk · ${s.unknownDuration} planın süresi belirtilmedi.",color=SubtleText,style=MaterialTheme.typography.bodySmall)
   Spacer(Modifier.height(32.dp))

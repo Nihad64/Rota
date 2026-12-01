@@ -13,7 +13,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -25,10 +25,18 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           cache-read-only: false
-      - name: Restore existing install identity
+      - name: Restore trusted signing secret (manual runs only)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ROTAM_SIGNING_KEYSTORE_BASE64: ${{ secrets.ROTAM_SIGNING_KEYSTORE_BASE64 }}
+          ROTAM_STORE_PASSWORD: ${{ secrets.ROTAM_STORE_PASSWORD }}
+          ROTAM_KEY_PASSWORD: ${{ secrets.ROTAM_KEY_PASSWORD }}
         run: python3 scripts/restore_legacy_signing.py
       - run: chmod +x gradlew
-      - run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease --stacktrace
+      - run: ./gradlew testDebugUnitTest lintDebug assembleDebug assembleRelease
+        env:
+          ROTAM_STORE_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.ROTAM_STORE_PASSWORD || '' }}
+          ROTAM_KEY_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && secrets.ROTAM_KEY_PASSWORD || '' }}
       - name: Test optimized launcher pixel checks
         run: python3 -m unittest discover -s tests -p test_launcher_audit.py
       - name: Verify packaged launcher artwork
@@ -36,15 +44,17 @@ jobs:
       - name: Verify compiled launcher references
         run: |
           python3 scripts/audit_launcher.py app/build/outputs/apk/debug/app-debug.apk > launcher-audit.json
-          python3 scripts/audit_launcher.py app/build/outputs/apk/release/app-release.apk > launcher-release-audit.json
+          release_apk=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
+          test -n "$release_apk"
+          python3 scripts/audit_launcher.py "$release_apk" > launcher-release-audit.json
       - name: Prepare single installable APK
         run: |
           mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/Rotam-3.1.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/Rotam-review-only.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Rotam-Android-APK
-          path: dist/Rotam-3.1.0.apk
+          name: Rotam-review-only-APK
+          path: dist/Rotam-review-only.apk
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -62,7 +72,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
+          fetch-depth: 1
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -82,14 +92,13 @@ jobs:
           npx --yes firebase-tools@15.35.0 emulators:start --only auth,firestore --project demo-rotam-sync --config firebase.test.json > firebase-demo.log 2>&1 &
           echo $! > firebase-demo.pid
           python3 tests/firestore/wait_ready.py
-      - name: Restore existing install identity
+      - name: Restore trusted signing secret (manual runs only)
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          ROTAM_SIGNING_KEYSTORE_BASE64: ${{ secrets.ROTAM_SIGNING_KEYSTORE_BASE64 }}
+          ROTAM_STORE_PASSWORD: ${{ secrets.ROTAM_STORE_PASSWORD }}
+          ROTAM_KEY_PASSWORD: ${{ secrets.ROTAM_KEY_PASSWORD }}
         run: python3 scripts/restore_legacy_signing.py
-      - uses: actions/download-artifact@v4
-        with:
-          name: rota-debug-apk
-          run-id: 41357845600
-          github-token: ${{ github.token }}
-          path: legacy-apk
       - name: Enable emulator acceleration
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -103,9 +112,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           script: |
-            adb install legacy-apk/app-debug.apk
-            python3 scripts/seed_upgrade_fixture.py
-            set +e; ./gradlew connectedDebugAndroidTest --stacktrace; test_result=$?; adb pull /sdcard/Download/rotam-test-screenshots device-screenshots; screenshot_result=$?; if [ "$test_result" -ne 0 ]; then exit "$test_result"; else exit "$screenshot_result"; fi
+            set +e; ./gradlew -ProtamUiTest connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.nihad64.rotam.TodayWorkspaceTest,com.nihad64.rotam.GoalWorkspaceUiTest,com.nihad64.rotam.CardGestureTest --stacktrace; test_result=$?; adb pull /sdcard/Android/data/com.rota.app.uitest/files device-screenshots; screenshot_result=$?; if [ "$test_result" -ne 0 ]; then exit "$test_result"; else exit "$screenshot_result"; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

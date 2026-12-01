@@ -34,7 +34,7 @@ class MemoryMigrationTest {
    override fun onUpgrade(db:SupportSQLiteDatabase,oldVersion:Int,newVersion:Int)=error("Fixture cannot upgrade itself")
   }).build())
   helper.writableDatabase;helper.close()
-  val db=Room.databaseBuilder(ctx,AppDatabase::class.java,name).addMigrations(Migrations.V3_4).allowMainThreadQueries().build()
+  val db=Room.databaseBuilder(ctx,AppDatabase::class.java,name).addMigrations(Migrations.V3_4,Migrations.V4_5).allowMainThreadQueries().build()
   try{assertEquals(plan,db.planDao().byId(41));assertTrue(db.memoryDao().all().isEmpty())}finally{db.close();ctx.deleteDatabase(name)}
  }
 }

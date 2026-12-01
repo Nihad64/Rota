@@ -15,9 +15,9 @@ data class RoutineStat(val title:String,val done:Int,val total:Int,val paused:Bo
 data class StatsWindow(val month:Boolean=false,val anchor:LocalDate=LocalDate.now(),val selected:LocalDate?=null)
 data class StatsState(
  val from:LocalDate=LocalDate.now(),val to:LocalDate=LocalDate.now(),val month:Boolean=false,
- val week:List<DayStat> = emptyList(),val byCategory:List<Pair<Category,Int>> = emptyList(),val total:Int=0,val totalDone:Int=0,
+ val week:List<DayStat> = emptyList(),val byCategory:List<Pair<String,Int>> = emptyList(),val total:Int=0,val totalDone:Int=0,
  val pending:Int=0,val awaiting:Int=0,val partial:Int=0,val notDone:Int=0,val focusSeconds:Long=0,val legacyFocusSeconds:Long=0,
- val plannedMinutes:Long=0,val unknownDuration:Int=0,val routines:List<RoutineStat> = emptyList(),val selected:LocalDate=LocalDate.now(),val selectedPlans:List<Plan> = emptyList()
+ val plannedMinutes:Long=0,val unknownDuration:Int=0,val routines:List<RoutineStat> = emptyList(),val selected:LocalDate=LocalDate.now(),val selectedPlans:List<Plan> = emptyList(),val postponed:Int=0
 )
 object StatsBuilder {
  fun build(all:List<Plan>,series:List<PlanSeries>,window:StatsWindow,now:LocalDateTime):StatsState {
@@ -27,7 +27,7 @@ object StatsBuilder {
   val plans=visible.filter{it.date>=from.toString()&&it.date<=to.toString()}
   val focus=FocusLedger.byDay(all,from,to)
   val days=generateSequence(from){it.plusDays(1)}.takeWhile{it<=to}.map{d->val p=plans.filter{it.date==d.toString()};DayStat(d,p.size,p.count{it.isCompleted},focus[d]?:0)}.toList()
-  val cats=plans.filter{it.isCompleted}.groupingBy{it.categoryEnum}.eachCount().toList().sortedByDescending{it.second}
+  val cats=plans.filter{it.isCompleted}.groupingBy{it.categoryLabel}.eachCount().toList().sortedByDescending{it.second}
   var awaiting=0;var pending=0;var partial=0;var notDone=0
   for(p in plans)when(PlanOutcome.status(p)) {
    PlanOutcome.Status.COMPLETED->Unit
@@ -41,7 +41,7 @@ object StatsBuilder {
   val selected=window.selected?.takeIf{it in from..to}?:now.toLocalDate().takeIf{it in from..to}?:from
   return StatsState(from,to,window.month,days,cats,plans.size,plans.count{it.isCompleted},pending,awaiting,partial,notDone,
    focus.values.sum(),FocusLedger.unassigned(all),plans.mapNotNull{PlanTime.durationMinutes(it)}.sum(),plans.count{PlanTime.durationMinutes(it)==null},routines,selected,
-   plans.filter{it.date==selected.toString()}.sortedWith(compareBy<Plan>{it.startTime?:it.endTime?:"99:99"}.thenBy{it.title}))
+   plans.filter{it.date==selected.toString()}.sortedWith(compareBy<Plan>{it.startTime?:it.endTime?:"99:99"}.thenBy{it.title}),visible.sumOf{p->val history=JSONObject(p.extraData).optJSONArray("outcomeHistory");(0 until (history?.length()?:0)).count{n->val event=history!!.optJSONObject(n);event?.optString("status")=="POSTPONED"&&event.optString("date")>=from.toString()&&event.optString("date")<=to.toString()}})
  }
 }
 class StatsViewModel(c:AppContainer):ViewModel() {

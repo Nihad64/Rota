@@ -53,7 +53,12 @@ jobs:
         run: |
           app="$HOME/Library/Developer/Xcode/DerivedData/RotamCI/Build/Products/Debug-iphonesimulator/Rotam.app"
           if [ -d "$app" ]; then codesign -d --entitlements - "$app"; fi
-          if [ -d "$RUNNER_TEMP/Rotam.xcresult" ]; then xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Rotam.xcresult" --output-path "$RUNNER_TEMP/native-screenshots"; fi
+          if [ -d "$RUNNER_TEMP/Rotam.xcresult" ]; then
+            xcrun xcresulttool get test-results summary --path "$RUNNER_TEMP/Rotam.xcresult" > "$RUNNER_TEMP/native-summary.json"
+            cat "$RUNNER_TEMP/native-summary.json"
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/Rotam.xcresult" --output-path "$RUNNER_TEMP/native-screenshots"
+            cp "$RUNNER_TEMP/native-summary.json" "$RUNNER_TEMP/native-screenshots/"
+          fi
       - name: Upload small synthetic UI evidence
         if: always()
         uses: actions/upload-artifact@v4

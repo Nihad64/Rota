@@ -45,22 +45,12 @@ class ReminderSchedulerTest {
    assertEquals(PlanOutcome.Status.UNKNOWN,PlanOutcome.status(f.repo.byId(p.id)!!))
   }finally{f.db.close()}
  }
- @Test fun simultaneousAutomaticAlertsSpreadOutAndGlobalDailyBudgetSurvivesRecreation()=runBlocking {
+ @Test fun simultaneousAndLatePlansAreNeverSilencedByAnAppBudget()=runBlocking {
   val f=Fixture();try{
-   f.init();val plans=(1..7).map{f.repo.create(ReminderPolicy.withMode(Plan(title="Plan $it",date="2026-11-12"),ReminderPolicy.Mode.AUTO)).single()}
-   f.scheduler.rescheduleAll();f.clock=at("2026-11-12T19:00");assertTrue(f.post(plans[0],f.alarm(plans[0].id)))
-   assertFalse(f.post(plans[1],f.alarm(plans[1].id)))
-   f.scheduler.rescheduleAll();assertEquals(at("2026-11-12T19:15"),f.alarm(plans[1].id).getLongExtra("at",0))
-   f.clock=at("2026-11-12T19:15");assertTrue(f.post(plans[1],f.alarm(plans[1].id)))
-   for(n in 0..3){
-    val start=LocalTime.of(21,0).plusMinutes(n*30L)
-    val p=f.repo.create(ReminderPolicy.withMode(Plan(title="Sonraki $n",date="2026-11-12",startTime=start.toString()),ReminderPolicy.Mode.AUTO)).single()
-    f.scheduler.schedule(p);val i=f.alarm(p.id);f.clock=i.getLongExtra("at",0);assertTrue(f.post(p,i))
-   }
-   val last=f.repo.create(ReminderPolicy.withMode(Plan(title="Günlük sınır",date="2026-11-12",startTime="23:30"),ReminderPolicy.Mode.AUTO)).single()
-   val reopened=ReminderScheduler(f.ctx,f.repo,f.settings){f.clock}
-   reopened.schedule(last)
-   assertFalse(f.alarms.scheduledAlarms.any{shadowOf(it.operation).savedIntent.getLongExtra("id",0)==last.id})
+   f.init();val plans=(1..8).map{f.repo.create(ReminderPolicy.withMode(Plan(title="Plan $it",date="2026-11-12",startTime="23:30"),ReminderPolicy.Mode.AUTO)).single()}
+   f.scheduler.rescheduleAll();val alarms=plans.map{f.alarm(it.id)};f.clock=at("2026-11-12T23:30")
+   plans.zip(alarms).forEach{(p,i)->assertTrue(f.post(p,i))}
+   assertEquals(8,alarms.size)
   }finally{f.db.close()}
  }
  @Test fun startedPlanAndCompletionCancelAlarmsAndSnoozeDoesNotMoveSchedule()=runBlocking {

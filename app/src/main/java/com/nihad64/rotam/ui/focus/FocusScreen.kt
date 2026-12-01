@@ -52,7 +52,6 @@ class FocusViewModel(private val c:AppContainer,private val id:Long):ViewModel()
   val p=c.planRepo.byId(id)?:return@perform
   c.completePlan(p,true);c.focus.dismissSummary(id)
   mutable.update{it.copy(plan=c.planRepo.byId(id),running=false,finished=true)}
-  c.offerUndo("Plan tamamlandı",p)
  }
  private fun perform(action:suspend ()->Unit){
   if(state.value.busy)return
@@ -96,21 +95,26 @@ class FocusViewModel(private val c:AppContainer,private val id:Long):ViewModel()
       OutlinedButton(onClick=vm::later,modifier=Modifier.fillMaxWidth().heightIn(min=54.dp),enabled=!s.busy){Text(if(p.isCompleted)"Günüme dön"else"Sonra devam edeceğim")}
      }
     }else {
-     CategoryIcon(p.categoryEnumCompat(),64.dp)
-     Text(p.title,style=MaterialTheme.typography.headlineMedium,textAlign=TextAlign.Center)
      val duration=PlanTime.durationMinutes(p)?.times(60)
-     Text(if(duration==null)"Serbest odak"else PlanTime.label(p),color=SubtleText,style=MaterialTheme.typography.bodyLarge)
      if(duration!=null)SegmentedToggle(listOf("Geçen süre","Geri sayım"),if(countdown)1 else 0,{countdown=it==1})
      val shown=if(countdown&&duration!=null)(duration-s.seconds).coerceAtLeast(0)else s.seconds
-     SessionCard {
-      Row(verticalAlignment=Alignment.CenterVertically){Diamond();Spacer(Modifier.width(10.dp));Text(if(s.running)"ŞİMDİ"else if(s.seconds>0)"MOLA"else"HAZIR OLDUĞUNDA",style=MaterialTheme.typography.labelMedium,color=SubtleText)}
-      Spacer(Modifier.height(24.dp))
-      Text(focusClock(shown),fontSize=54.sp,lineHeight=60.sp,letterSpacing=(-2).sp,fontWeight=FontWeight.SemiBold,maxLines=1)
-      Spacer(Modifier.height(8.dp));Text(if(countdown)"Kalan süre"else"Geçen odak süresi",color=SubtleText)
-      Spacer(Modifier.height(24.dp))
+     val cream=androidx.compose.ui.graphics.Color(0xFFFFF2E4)
+     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(androidx.compose.ui.graphics.Color(0xFF382539)).padding(24.dp),horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.spacedBy(16.dp)) {
+      Text(p.title,style=MaterialTheme.typography.headlineMedium,textAlign=TextAlign.Center,color=cream)
+      Box(Modifier.size(196.dp),contentAlignment=Alignment.Center){
+       androidx.compose.foundation.Canvas(Modifier.fillMaxSize()){
+        val stroke=androidx.compose.ui.graphics.drawscope.Stroke(6.dp.toPx(),cap=androidx.compose.ui.graphics.StrokeCap.Round)
+        drawArc(cream.copy(alpha=.30f),-90f,360f,false,style=stroke)
+        if(duration!=null && duration>0)drawArc(androidx.compose.ui.graphics.Color(0xFFF2B895),-90f,360f*(s.seconds.toFloat()/duration).coerceIn(0f,1f),false,style=stroke)
+       }
+       Column(horizontalAlignment=Alignment.CenterHorizontally){
+        Text(focusClock(shown),fontSize=if(shown>=3600)32.sp else 42.sp,fontWeight=FontWeight.SemiBold,color=cream,maxLines=1)
+        Text(if(countdown)"Kalan süre" else "Geçen süre",style=MaterialTheme.typography.labelMedium,color=cream)
+       }
+      }
       if(!p.isCompleted&&!p.isSkipped)PrimaryButton(if(s.running)"Mola ver"else if(s.seconds>0)"Devam et"else"Başla",vm::toggle,Modifier.fillMaxWidth(),icon=if(s.running)Icons.Outlined.Pause else Icons.Outlined.PlayArrow,enabled=!s.busy)
      }
-     Text(when{p.isCompleted->"Bu plan tamamlandı.";countdown&&duration!=null&&s.seconds>=duration->"Süre doldu. Hazırsan oturumunu bitirebilirsin.";s.running->"Kendi ritminde devam et.";s.seconds>0->"Molanın tadını çıkar. Hazır olunca devam et.";else->"Küçük bir başlangıç yeter."},color=SubtleText,textAlign=TextAlign.Center)
+     if(countdown && duration!=null && s.seconds>=duration)Text("Süre doldu.",color=SubtleText)
      OutlinedButton(onClick=vm::finish,modifier=Modifier.fillMaxWidth().heightIn(min=54.dp),enabled=!s.busy){Text("Bitir ve özeti gör")}
      Text("Mola süresi odağa eklenmez. Oturumu bitirmek planını kendiliğinden tamamlamaz.",color=SubtleText,style=MaterialTheme.typography.bodySmall,textAlign=TextAlign.Center)
     }
@@ -126,4 +130,3 @@ class FocusViewModel(private val c:AppContainer,private val id:Long):ViewModel()
 @Composable private fun SessionMetric(label:String,value:String){Column(horizontalAlignment=Alignment.CenterHorizontally){Text(label,color=SubtleText);Spacer(Modifier.height(8.dp));Text(value,style=MaterialTheme.typography.headlineSmall)}}
 private fun focusClock(seconds:Long)=if(seconds>=3600)"%d:%02d:%02d".format(seconds/3600,seconds/60%60,seconds%60)else"%02d:%02d".format(seconds/60,seconds%60)
 private fun focusDuration(seconds:Long)=when{seconds>=3600->"${seconds/3600} sa ${seconds/60%60} dk";seconds>=60->"${seconds/60} dk";else->"$seconds sn"}
-private fun Plan.categoryEnumCompat()=com.nihad64.rotam.data.model.Category.fromKey(category)

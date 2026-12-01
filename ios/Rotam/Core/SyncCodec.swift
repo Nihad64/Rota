@@ -24,13 +24,14 @@ public enum SyncCodec {
   }
  }
  public static func encode(_ records:[WireRecord])throws->Data{
-  let envelope:JSONValue = .object(["schema":.integer(records.contains{$0.kind == .preference} ? 3:2),"records":.array(records.sorted{($0.kind.rawValue,$0.uid)<($1.kind.rawValue,$1.uid)}.map{.object(["kind":.string($0.kind.rawValue),"uid":.string($0.uid),"body":.string($0.body)])})])
+  let envelope:JSONValue = .object(["schema":.integer(records.contains{$0.kind != .preference} ? 5:3),"records":.array(records.sorted{($0.kind.rawValue,$0.uid)<($1.kind.rawValue,$1.uid)}.map{.object(["kind":.string($0.kind.rawValue),"uid":.string($0.uid),"body":.string($0.body)])})])
   return try transform(Data(envelope.canonical().utf8),compress:true)
  }
  public static func decode(_ data:Data)throws->[WireRecord]{
   let raw=try transform(data,compress:false)
+  try InputBounds.json(raw)
   let root=try JSONDecoder().decode(JSONValue.self,from:raw)
-  guard let d=root.fields,let version=d["schema"]?.integer,(1...3).contains(version),let rows=d["records"]?.items,rows.count<=100000 else{throw RotamDataError.invalid("Bulut sürümü desteklenmiyor. Kayıtların korunuyor.")}
+  guard let d=root.fields,let version=d["schema"]?.integer,(1...5).contains(version),let rows=d["records"]?.items,rows.count<=100000 else{throw RotamDataError.invalid("Bulut sürümü desteklenmiyor. Kayıtların korunuyor.")}
   let records=try rows.map{row->WireRecord in
    guard let d=row.fields,let k=d["kind"]?.string.flatMap(WireKind.init(rawValue:)),let uid=d["uid"]?.string,let body=d["body"]?.string,version>=3 || k != .preference else{throw RotamDataError.invalid("Bulut kayıt türü desteklenmiyor.")}
    return try WireRecord(kind:k,uid:uid,body:body)

@@ -1,0 +1,57 @@
+{
+  "version": "3.6.0",
+  "build": 69,
+  "verifiedAt": "2026-11-28T10:27:25.179250+00:00",
+  "androidUnit": {
+    "tests": 140,
+    "failures": 0,
+    "errors": 0
+  },
+  "swiftUnit": {
+    "tests": 62,
+    "failures": 0
+  },
+  "firestoreRules": {
+    "tests": 22,
+    "failures": 0
+  },
+  "samsungUi": {
+    "distinctTests": 14,
+    "failures": 0,
+    "isolatedPackage": true
+  },
+  "twoSdkDemo": {
+    "androidSdk": true,
+    "macSdk": true,
+    "onlyDemoInfrastructure": true
+  },
+  "delivery": {
+    "version": "3.6.0",
+    "build": 69,
+    "apkSha256": "8644439f1f01f21f6716fbbc983d503b31235cbd130cf4cff747d783a95b7f9f",
+    "localCopiesMatch": true,
+    "phoneCopyMatches": true
+  },
+  "packagedSecrets": {
+    "secretValuesPrinted": false,
+    "packagedSecretFindings": [],
+    "releaseApkChecked": true,
+    "signedMacPackageChecked": true,
+    "historicalSigningKeyExposureStillRequiresRotation": true
+  },
+  "liveRulesMatchSource": true,
+  "liveAuthRequired": true,
+  "liveAppCheck": "ENFORCED",
+  "liveAiUserRegionRpm": 30,
+  "unresolved": [
+    "Historical Android signing private key exposure: coordinated rotation required",
+    "Mac development profile expires 2026-11-29T21:43:31Z",
+    "Existing personal sync conflicts preserved; no side selected"
+  ],
+  "macOsMicrophoneDenial": {
+    "verified": true,
+    "editableTextFallback": true,
+    "noPlanSaved": true,
+    "originalPermissionRestored": true
+  }
+}

@@ -3,7 +3,7 @@
 	archiveVersion = 1;
 	classes = {
 	};
-	objectVersion = 77;
+	objectVersion = 71;
 	objects = {
 
 /* Begin PBXBuildFile section */
@@ -67,7 +67,6 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
-				Rotam.entitlements,
 			);
 			target = 000000000000000000000001 /* Rotam */;
 		};
@@ -75,44 +74,17 @@
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
-				RotamWidget.entitlements,
 			);
 			target = 000000000000000000000004 /* RotamWidget */;
 		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
-		000000000000000000000014 /* Rotam */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				000000000000000000000019 /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
-			);
-			path = Rotam;
-			sourceTree = "<group>";
-		};
-		000000000000000000000015 /* RotamTests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = RotamTests;
-			sourceTree = "<group>";
-		};
-		000000000000000000000016 /* RotamUITests */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = RotamUITests;
-			sourceTree = "<group>";
-		};
-		000000000000000000000017 /* RotamWidget */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			exceptions = (
-				00000000000000000000001A /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
-			);
-			path = RotamWidget;
-			sourceTree = "<group>";
-		};
-		000000000000000000000018 /* Rotam/Core */ = {
-			isa = PBXFileSystemSynchronizedRootGroup;
-			path = Rotam/Core;
-			sourceTree = "<group>";
-		};
+		000000000000000000000014 /* Rotam */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (000000000000000000000019 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Rotam; sourceTree = "<group>"; };
+		000000000000000000000015 /* RotamTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = RotamTests; sourceTree = "<group>"; };
+		000000000000000000000016 /* RotamUITests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = RotamUITests; sourceTree = "<group>"; };
+		000000000000000000000017 /* RotamWidget */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (00000000000000000000001A /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = RotamWidget; sourceTree = "<group>"; };
+		000000000000000000000018 /* Rotam/Core */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Rotam/Core; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -312,7 +284,6 @@
 				EEABC3BBF83C7705B2014553 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				B6D6E4907E30262C57A60A23 /* XCRemoteSwiftPackageReference "GoogleSignIn-iOS" */,
 			);
-			preferredProjectObjectVersion = 77;
 			productRefGroup = 000000000000000000000046 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -411,13 +382,16 @@
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 71;
+				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
 				ENABLE_TESTABILITY = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 3.1.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 3.7.1;
 				ONLY_ACTIVE_ARCH = YES;
 				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 6.0;
@@ -430,11 +404,14 @@
 			buildSettings = {
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 46;
+				CURRENT_PROJECT_VERSION = 71;
+				DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER = NO;
 				ENABLE_USER_SCRIPT_SANDBOXING = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 3.1.0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 3.7.1;
 				SDKROOT = iphoneos;
+				SUPPORTS_MACCATALYST = YES;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -446,6 +423,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Rotam/Rotam.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = MacSigning/Rotam.entitlements;
+				DEVELOPMENT_TEAM = WQ3AAPNJM8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Rotam/Info.plist;
 				OTHER_LDFLAGS = (
@@ -464,6 +443,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_ENTITLEMENTS = Rotam/Rotam.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = MacSigning/Rotam.entitlements;
+				DEVELOPMENT_TEAM = WQ3AAPNJM8;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Rotam/Info.plist;
 				OTHER_LDFLAGS = (
@@ -505,9 +486,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
-				OTHER_LDFLAGS = (
-					"-ObjC",
-				);
+				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.rota.app.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
@@ -520,9 +499,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				GENERATE_INFOPLIST_FILE = YES;
-				OTHER_LDFLAGS = (
-					"-ObjC",
-				);
+				OTHER_LDFLAGS = "-ObjC";
 				PRODUCT_BUNDLE_IDENTIFIER = com.rota.app.uitests;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
@@ -535,11 +512,15 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = RotamWidget/RotamWidget.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = MacSigning/RotamWidget.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RotamWidget/Info.plist;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rota.app.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				"SDK_VARIANT[sdk=macosx*]" = macos;
 				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) DEBUG";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 			};
@@ -550,11 +531,15 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_ENTITLEMENTS = RotamWidget/RotamWidget.entitlements;
+				"CODE_SIGN_ENTITLEMENTS[sdk=macosx*]" = MacSigning/RotamWidget.entitlements;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = RotamWidget/Info.plist;
 				PRODUCT_BUNDLE_IDENTIFIER = com.rota.app.widget;
 				PRODUCT_NAME = "$(TARGET_NAME)";
+				"SDK_VARIANT[sdk=macosx*]" = macos;
 				SKIP_INSTALL = YES;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				SUPPORTS_MACCATALYST = NO;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 			};
 			name = Release;

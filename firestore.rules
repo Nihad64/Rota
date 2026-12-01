@@ -12,6 +12,9 @@ rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
   function isAuthenticated() { return request.auth != null; }
+  // Verified project owner's Firebase UID, not an email/domain supplied by a client.
+  // Developer access is limited to submitted reports, never users' sync or memory.
+  function isDeveloper() { return isAuthenticated() && request.auth.uid == 'f3ojgRJrPGU7p8zTOO8Gytaun9f2'; }
   function isOwner(uid) { return isAuthenticated() && request.auth.uid == uid; }
   function isValidSnapshot(data) {
    return data.keys().hasAll(['schema','revision','writer','updatedAt','payload']) &&
@@ -35,6 +38,40 @@ service cloud.firestore {
    allow update: if isOwner(uid) && isValidSnapshot(request.resource.data) && request.resource.data.revision == resource.data.revision + 1;
    // Pausing sync keeps the cloud copy. Erasing the cloud dataset is a separate reviewed flow.
    allow delete: if false;
+  }
+  // One owner-submitted report per minute, with a server-timed atomic receipt.
+  // No email recipient or privilege fields are writable. Reports are not client-readable.
+  function isValidReport(data) {
+   return data.keys().hasAll(['message','version','createdAt']) &&
+    data.keys().hasOnly(['message','version','createdAt']) &&
+    data.message is string && data.message.size() > 0 && data.message.size() <= 4000 &&
+    data.version is string && data.version.size() > 0 && data.version.size() <= 32 &&
+    data.createdAt is timestamp && data.createdAt == request.time;
+  }
+  function isValidReportReceipt(uid,data) {
+   return data.keys().hasAll(['lastReportId','lastReportAt']) &&
+    data.keys().hasOnly(['lastReportId','lastReportAt']) &&
+    data.lastReportId is string && data.lastReportId.matches('[0-9a-f-]{36}') &&
+    data.lastReportAt is timestamp && data.lastReportAt == request.time &&
+    isValidReport(getAfter(/databases/$(database)/documents/users/$(uid)/bugReports/$(data.lastReportId)).data);
+  }
+  match /users/{uid}/reportQuota/state {
+   allow get: if isOwner(uid);
+   allow list, delete: if false;
+   allow create: if isOwner(uid) && isValidReportReceipt(uid,request.resource.data);
+   allow update: if isOwner(uid) && isValidReportReceipt(uid,request.resource.data) &&
+    request.time >= resource.data.lastReportAt + duration.value(60,'s');
+  }
+  match /users/{uid}/bugReports/{reportId} {
+   allow create: if isOwner(uid) && reportId.matches('[0-9a-f-]{36}') &&
+    isValidReport(request.resource.data) &&
+    getAfter(/databases/$(database)/documents/users/$(uid)/reportQuota/state).data.lastReportId == reportId &&
+    getAfter(/databases/$(database)/documents/users/$(uid)/reportQuota/state).data.lastReportAt == request.time;
+   allow read, update, delete: if false;
+  }
+  match /{parent=**}/bugReports/{reportId} {
+   allow get, list: if isDeveloper();
+   allow write: if false;
   }
   match /{document=**} { allow read, write: if false; }
  }

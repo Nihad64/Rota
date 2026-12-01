@@ -1,5 +1,8 @@
 package com.nihad64.rotam.ui.settings
 
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import android.content.Intent
 import android.Manifest
 import androidx.core.app.NotificationManagerCompat
@@ -60,6 +63,8 @@ fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit)
     val message by vm.message.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     val account by vm.account.collectAsStateWithLifecycle()
+    var reportOwner by rememberSaveable{mutableStateOf(account?.uid)}
+    LaunchedEffect(account?.uid){if(reportOwner!=account?.uid){reportText="";page=null;reportOwner=account?.uid;vm.clearReportStatus()}}
     val cloud by vm.cloudStatus.collectAsStateWithLifecycle()
     val preferenceStatus by vm.preferenceStatus.collectAsStateWithLifecycle()
     val preferencesEnabled by vm.preferencesEnabled.collectAsStateWithLifecycle()
@@ -82,14 +87,13 @@ fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit)
     fun clock(minutes:Int)="%02d:%02d".format(minutes/60,minutes%60)
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).imePadding()
+        Modifier.fillMaxSize().verticalScroll(key(page){rememberScrollState()}).imePadding()
             .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 120.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         PageHeader(page ?: "Ayarlar",onBack=if(page!=null)({page=null})else null)
-        if(page==null)Text("Rotam, senin istediğin gibi.",style=MaterialTheme.typography.bodyMedium,color=SubtleText)
 
-        if(page=="Rotam hakkında") RotamCard(Modifier.fillMaxWidth()) {
+        if(page=="Rotam hakkında") RotamCard(Modifier.fillMaxWidth(),highlight=true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RotamLogo(52.dp)
                 Spacer(Modifier.width(14.dp))
@@ -100,6 +104,14 @@ fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit)
             }
         }
 
+        if(page=="Rotam hakkında") SettingsGroup("Bu sürümde",tint=Lilac) {
+            listOf("Günün planı ve ilerleme özeti", "Rutine özel AI sohbeti", "Rotam AI ile Türkçe sesli okuma").forEach { feature ->
+                Row(Modifier.fillMaxWidth().padding(vertical=12.dp),verticalAlignment=Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.Check,null,Modifier.size(18.dp),tint=Success)
+                    Text(feature,Modifier.padding(start=12.dp),style=MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
         if(page==null) {
             Spacer(Modifier.height(4.dp))
             SettingsHero(Modifier.fillMaxWidth()) {
@@ -107,31 +119,42 @@ fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit)
                     RotamLogo(44.dp)
                     Spacer(Modifier.width(16.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(account?.name ?: "Kendi ritmini kur.",style=MaterialTheme.typography.titleLarge)
-                        Text(if(account!=null) "Google hesabınla bağlı" else "Hesabın ve sana ait tercihler",color=SubtleText,style=MaterialTheme.typography.bodyMedium)
+                        Text(account?.name ?: "Hesabım",style=MaterialTheme.typography.titleLarge)
+                        Text(if(account!=null) "Google hesabınla bağlı" else "Bu cihazda kullanılıyor",color=SubtleText,style=MaterialTheme.typography.bodyMedium)
                     }
                     Icon(Icons.Outlined.ChevronRight,"Hesabım",tint=Accent)
                 }
             }
-            SettingsGroup("TERCİHLER") {
-                SettingsLink(Icons.Outlined.NotificationsActive,"Hatırlatmalar","Bildirimler ve sessiz saatler"){page="Hatırlatmalar"}
+            var themeMenu by remember { mutableStateOf(false) }
+            SettingsGroup("Tercihler") {
+                Box {
+                    SettingsLink(Icons.Outlined.LightMode,"Görünüm", when(Appearance.mode){"dark"->"Gece";"light"->"Gündüz";else->"Sistem"}){themeMenu=true}
+                    DropdownMenu(expanded=themeMenu,onDismissRequest={themeMenu=false}){
+                        listOf("Gündüz","Gece","Sistem").forEachIndexed{index,label->
+                            DropdownMenuItem(text={Text(label)},onClick={Appearance.selectMode(ctx,listOf("light","dark","system")[index]);themeMenu=false})
+                        }
+                    }
+                }
                 HorizontalDivider(color=Outline)
-                SettingsLink(Icons.Outlined.Palette,"Ses ve hareket","Onay sesi, titreşim ve animasyonlar"){page="Ses ve hareket"}
+                SettingsLink(Icons.Outlined.NotificationsNone,"Hatırlatmalar","Plan saatleri ve telefon izni"){page="Hatırlatmalar"}
+                HorizontalDivider(color=Outline)
+                SettingsLink(Icons.Outlined.GraphicEq,"Ses ve hareket","Onay sesi, titreşim ve animasyonlar"){page="Ses ve hareket"}
             }
-            SettingsGroup("VERİLER VE GİZLİLİK") {
+            SettingsGroup("Veriler",tint=Lilac) {
                 SettingsLink(Icons.Outlined.CloudQueue,"Verilerim","Eşitleme ve yedekleme"){page="Verilerim"}
-                HorizontalDivider(color=Outline)
+            }
+            SettingsGroup("Gizlilik") {
                 SettingsLink(Icons.Outlined.Shield,"Gizlilik ve hafıza","AI ile paylaşılanlar ve hatırlanan bilgiler"){page="Gizlilik"}
             }
-            SettingsGroup("UYGULAMA") {
+            SettingsGroup("Uygulama") {
                 SettingsLink(Icons.Outlined.Info,"Rotam hakkında","Sürüm ve yenilikler"){page="Rotam hakkında"}
                 HorizontalDivider(color=Outline)
                 SettingsLink(Icons.Outlined.ChatBubbleOutline,"Sorun bildir","Gördüğün sorunu paylaş"){page="Sorun bildir"}
+                if(account?.uid=="f3ojgRJrPGU7p8zTOO8Gytaun9f2")SettingsLink(Icons.Outlined.MoveToInbox,"Geliştirici gelen kutusu","Kullanıcılardan gelen raporlar"){page="Geliştirici gelen kutusu"}
             }
         }
         if(page=="Hesabım") {
-        Section("Hesabım")
-        Text(account?.email ?: "Planların bu cihazda saklanıyor.", color=SubtleText)
+        RotamCard(Modifier.fillMaxWidth(),highlight=true){Text(account?.name ?: "Yerel hesap",style=MaterialTheme.typography.titleLarge);Text(account?.email ?: "Planların bu cihazda saklanıyor.", color=SubtleText)}
         DetailRow("Eşitleme ve yedekleme",when(cloud){is CloudStatus.Current->"Güncel";CloudStatus.Working->"Eşitleniyor…";is CloudStatus.Error->"Bağlantıyı kontrol et";else->"Yönet"}){page="Verilerim"}
         if(account==null) OutlinedButton(onClick={ vm.signIn(ctx) },enabled=!authBusy&&vm.accountConfigured) { Text(if(authBusy) "Google hesabı bekleniyor…" else "Google ile giriş yap") }
         else TextButton(onClick=vm::signOut,enabled=!busy) { Text("Çıkış yap") }
@@ -141,36 +164,10 @@ fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit)
 
         }
         if(page=="Hatırlatmalar") {
-        Section("Bildirimler")
-        SwitchRow(Icons.Outlined.NotificationsActive, "Plan hatırlatmaları", "Her planın kendi hatırlatma seçimi uygulanır.", s.remindersEnabled, vm::setReminders)
-        ActionRow(Icons.Outlined.Notifications,"Telefon bildirimleri",if(notificationsAllowed)"Bildirimler açık."else"Bildirim izni kapalı.",if(notificationsAllowed)"Yönet"else"İzin ver") {
+
+        NotificationHealthPanel(s.remindersEnabled,vm::setReminders,notificationsAllowed){
             if(!notificationsAllowed&&Build.VERSION.SDK_INT>=33)notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)else openNotificationSettings()
         }
-        if(!notificationsAllowed)TextButton(onClick={openNotificationSettings()}){Text("Telefon ayarlarını aç")}
-        RotamCard(Modifier.fillMaxWidth()) {
-            Text("Özel hatırlatmalarda varsayılan süre", style = MaterialTheme.typography.titleSmall, color = OnBackground)
-            Spacer(Modifier.height(8.dp))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(5 to "5 dk", 15 to "15 dk", 30 to "30 dk", 60 to "1 saat").forEach { (m, l) ->
-                    SelectChip("$l önce", s.reminderMinutes == m, { vm.setReminderMinutes(m) })
-                }
-            }
-        }
-        SwitchRow(Icons.Outlined.Bedtime, "Sessiz saatler", "${clock(s.quietStart)} – ${clock(s.quietEnd)} arası hatırlatmaları sessiz saatlerin sonuna taşı.", s.quietEnabled, vm::setQuiet)
-        if(s.quietEnabled) {
-            DetailRow("Sessiz saat başlangıcı",clock(s.quietStart)){quietTarget="start"}
-            DetailRow("Sessiz saat bitişi",clock(s.quietEnd)){quietTarget="end"}
-        }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val granted = vm.canScheduleExact()
-            ActionRow(Icons.Outlined.AlarmOn, "Kesin bildirim zamanı",
-                if (granted) "Kesin alarm izni açık. Telefonun pil ve bildirim ayarları da uygulanır." else "Bildirimlerin tam saatinde gelmesi için Android izni gerekli.",
-                if (granted) "Açık" else "İzin ver") {
-                ctx.startActivity(Intent(AndroidSettings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${ctx.packageName}")))
-            }
-        }
-
-
         val reminderError by vm.reminderError.collectAsStateWithLifecycle()
         reminderError?.let { Text(it,color=Danger);TextButton(onClick=vm::retryReminders){Text("Yeniden planla")} }
 
@@ -178,6 +175,7 @@ fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit)
         if(page=="Ses ve hareket") {
         Section("Geri bildirim")
         SwitchRow(Icons.Outlined.VolumeUp, "Onay sesleri", "Başarılı kayıtta kısa ses; telefonun sessiz modu korunur.", s.uiSounds, vm::setSounds)
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(HeroSurface).padding(horizontal=16.dp)){GeminiVoiceSample()}
         SwitchRow(Icons.Outlined.Vibration, "Titreşim", "Hafif dokunsal geri bildirim.", s.haptics, vm::setHaptics)
 
         SwitchRow(Icons.Outlined.Animation,"Animasyonlar","Kısa ekran ve grafik geçişleri.",s.animations,vm::setAnimations)
@@ -186,7 +184,7 @@ fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit)
         if(page=="Gizlilik") {
         Section("Rotam AI")
         Text("Nelerin paylaşılacağını sen seç. Öneriler onayın olmadan planlarını değiştirmez.",color=SubtleText)
-        SwitchRow(Icons.Outlined.PrivacyTip,"Planları AI ile paylaş","İzin verirsen sorundaki tarih aralığından en fazla 150 planın başlık, kategori ve tarih/saat özeti AI hizmetine gönderilir. Yazdığın mesajlar her istekte gönderilir.",s.sharePlans,{if(it)confirmAi=true else vm.setSharePlans(false)})
+        SwitchRow(Icons.Outlined.PrivacyTip,"Planları AI ile paylaş","İzin verirsen sorundaki tarih aralığından en fazla 150 planın başlık, kategori ve tarih/saat özeti AI hizmetine gönderilir. Yazdığın mesajlar her istekte gönderilir. Bu izinle Bugün ekranında gün akışı önerisi, yeni plan başlığında otomatik kategori de hazırlanır.",s.sharePlans,{if(it)confirmAi=true else vm.setSharePlans(false)})
         }
         if((page=="Rotam AI"||page=="Gizlilik")&&s.sharePlans&&s.aiContextVersion<2)TextButton(onClick={confirmAi=true}){Text("Geçmiş kayıtlar için paylaşımı gözden geçir")}
         if(page=="Gizlilik") {
@@ -211,7 +209,7 @@ fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit)
         if(page=="Gizlilik"&&memoryDraft==null)message?.let{Text(it,color=Danger)}
         if(page=="Verilerim") {
 
-        CloudSyncSection(cloud,account?.email,onEnable={confirmCloud=true},onDisable=vm::disableSync,onSync=vm::syncNow,onResolve=vm::resolveSync)
+        CloudSyncSection(cloud,account?.email,onEnable={confirmCloud=true},onDisable=vm::disableSync,onSync=vm::syncNow,onResolve=vm::resolveSync,onChoices=vm::resolveSyncChoices)
         if(account==null) OutlinedButton(onClick={page="Hesabım"}){Text("Google hesabını bağla")}
         PreferenceSyncSection(preferenceStatus,preferencesEnabled,onEnable={confirmPreferences=true},onDisable=vm::disablePreferences,onSync=vm::syncPreferences,onResolve=vm::resolvePreferences)
         Section("Yedekleme")
@@ -222,19 +220,22 @@ fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit)
         message?.let{Text(it,color=SubtleText)}
         if(busy)LinearProgressIndicator(Modifier.fillMaxWidth())
         }
+        if(page=="Geliştirici gelen kutusu"&&account?.uid=="f3ojgRJrPGU7p8zTOO8Gytaun9f2")DeveloperInbox(account!!.uid)
         if(page=="Sorun bildir") {
-            Text("Sorunu anlatırken ne yaptığını, ne beklediğini ve gördüğün hata mesajını ekle. Hesap şifreni veya giriş kodunu paylaşma.",color=SubtleText)
-            RotamField(reportText,{reportText=it.take(4000)},"Karşılaştığın sorun",Modifier.fillMaxWidth(),singleLine=false,minLines=5)
-            PrimaryButton("Paylaşmadan önce gözden geçir",{
-                val intent=Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT,"Rotam ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\nAndroid ${Build.VERSION.RELEASE}\n\n${reportText.trim()}")
-                ctx.startActivity(Intent.createChooser(intent,"Sorunu paylaş"))
-            })
+            val report by vm.reportStatus.collectAsStateWithLifecycle()
+            val sending=report=="Gönderiliyor…"
+            Text("Mesajın geliştiricinin Rotam gelen kutusuna iletilir.",color=SubtleText)
+            if(!sending) RotamField(reportText,{reportText=it.take(4000);vm.clearReportStatus()},"Karşılaştığın sorun",Modifier.fillMaxWidth(),singleLine=false,minLines=5,fieldColor=HeroSurface)
+            if(account==null)TextButton(onClick={page="Hesabım"}){Text("Bildirim göndermek için giriş yap")}
+            PrimaryButton(if(sending)"Gönderiliyor…" else "Sorunu gönder",{vm.sendReport(reportText)},modifier=Modifier.fillMaxWidth(),enabled=account!=null&&!sending&&reportText.isNotBlank())
+            report?.let{Text(it,color=SubtleText)}
+            LaunchedEffect(report){if(report=="Geliştiricinin gelen kutusuna iletildi.")reportText=""}
         }
     }
 
     memoryDraft?.let{draft->MemoryDialog(draft.before?.text.orEmpty(),previous=draft.before?.text,initialCloud=draft.before?.cloudApproved?:vm.syncActive(),canCloud=vm.canCloudMemory(),syncActive=vm.syncActive(),busy=busy,error=message,onDismiss=vm::dismissMemory,onSave=vm::saveMemory)}
     deletingMemory?.let{memory->AlertDialog(onDismissRequest={deletingMemory=null},title={Text("Bu bilgiyi unutsun mu?")},text={Text(memory.text+"\n\nAI bu bilgiyi artık kullanmayacak. Eşitleme açıksa diğer cihazlarına da silinmiş olarak aktarılacak.")},confirmButton={TextButton(onClick={deletingMemory=null;vm.deleteMemory(memory.uid)}){Text("Unut",color=Danger)}},dismissButton={TextButton(onClick={deletingMemory=null}){Text("Vazgeç")}})}
-    if(confirmPreferences)AlertDialog(onDismissRequest={confirmPreferences=false},title={Text("Tercihlerini de eşitle?")},text={Text("Hatırlatma açık/kapalı, özel hatırlatma ön süresi, sessiz saatler, onay sesi, titreşim ve hareket seçimlerin ${account?.email?:"Google hesabın"} hesabıyla Frankfurt'ta saklanır. Yeni cihazda farklı seçimler varsa iki tarafı inceleyerek seçersin. Google oturumu, API anahtarı, AI paylaşım ve hafıza kullanım izinleri aktarılmaz. Telefonun sistem izinleri ayrıca yönetilir.")},confirmButton={TextButton(onClick={confirmPreferences=false;vm.enablePreferences()}){Text("Tercihlerimi eşitle")}},dismissButton={TextButton(onClick={confirmPreferences=false}){Text("Şimdi değil")}})
+    if(confirmPreferences)AlertDialog(onDismissRequest={confirmPreferences=false},title={Text("Tercihlerini de eşitle?")},text={Text("Hatırlatma açık/kapalı, özel hatırlatma ön süresi, onay sesi, titreşim ve hareket seçimlerin ${account?.email?:"Google hesabın"} hesabıyla Frankfurt'ta saklanır. Yeni cihazda farklı seçimler varsa iki tarafı inceleyerek seçersin. Google oturumu, API anahtarı, AI paylaşım ve hafıza kullanım izinleri aktarılmaz. Telefonun sistem izinleri ayrıca yönetilir.")},confirmButton={TextButton(onClick={confirmPreferences=false;vm.enablePreferences()}){Text("Tercihlerimi eşitle")}},dismissButton={TextButton(onClick={confirmPreferences=false}){Text("Şimdi değil")}})
     if(confirmAi) AlertDialog(onDismissRequest={confirmAi=false},title={Text("Planları AI ile paylaş")},text={Text("Soruna göre geçmişten veya gelecekten seçilen en fazla 150 planın başlığı, kategorisi, tarih/saatleri ve tamamlanma bilgisi Google Gemini'ye gönderilir. Tüm arşiv her istekte gönderilmez. İstediğin zaman bu paylaşımı kapatabilirsin. Yerel arama ve sayım için bu izin gerekmez.")},confirmButton={TextButton(onClick={confirmAi=false;vm.setSharePlans(true)}){Text("Paylaşımı aç")}},dismissButton={TextButton(onClick={confirmAi=false}){Text("Vazgeç")}})
     if(confirmCloud) AlertDialog(onDismissRequest={confirmCloud=false},title={Text("Planlarını hesabına bağla?")},text={Text("Planların, notların, hedeflerin, rutinlerin, odak sürelerin ve ayrıca eşitlemeyi onayladığın hafıza bilgileri ${account?.email ?: "Google hesabın"} hesabına bağlı olarak Frankfurt'taki bulut veritabanında saklanır. Aynı hesapla diğer cihazlarında eşitlenir. Mevcut kayıtlar karşılaştırılarak birleştirilir; çakışan değişikliklerde seçim istenir. Ses ve bildirim tercihlerini eşitlemek için ayrıca Tercihlerim adımını açabilirsin. İstediğin zaman eşitlemeyi durdurabilirsin.")},confirmButton={TextButton(onClick={confirmCloud=false;vm.enableSync()}){Text("Bağla ve eşitle")}},dismissButton={TextButton(onClick={confirmCloud=false}){Text("Şimdi değil")}})
     if(quietTarget!=null) TimeChooser(if(quietTarget=="start")clock(s.quietStart) else clock(s.quietEnd),"Sessiz saat",{quietTarget=null}) { value->
@@ -246,14 +247,14 @@ fun SettingsScreen(vm: SettingsViewModel, onStats: ()->Unit, onSearch: ()->Unit)
 
 @Composable
 private fun Section(text: String) =
-    Text(text.uppercase(), style = MaterialTheme.typography.labelSmall, color = Accent, modifier = Modifier.padding(top = 10.dp))
+    Text(text.lowercase(java.util.Locale.forLanguageTag("tr")).replaceFirstChar{it.titlecase(java.util.Locale.forLanguageTag("tr"))}, style = MaterialTheme.typography.labelSmall, color = Accent, modifier = Modifier.padding(top = 10.dp))
 
 @Composable
-private fun SwitchRow(icon:ImageVector,title:String,subtitle:String,checked:Boolean,onChange:(Boolean)->Unit){
+internal fun SwitchRow(icon:ImageVector,title:String,subtitle:String,checked:Boolean,onChange:(Boolean)->Unit){
  Row(Modifier.fillMaxWidth().toggleable(value=checked,role=Role.Switch,onValueChange=onChange).padding(vertical=16.dp),verticalAlignment=Alignment.CenterVertically){
   Icon(icon,null,tint=Accent,modifier=Modifier.size(24.dp));Spacer(Modifier.width(16.dp))
   Column(Modifier.weight(1f)){Text(title,style=MaterialTheme.typography.titleMedium);Text(subtitle,style=MaterialTheme.typography.bodySmall,color=SubtleText,modifier=Modifier.padding(top=4.dp))}
-  Spacer(Modifier.width(8.dp));Switch(checked,null,colors=SwitchDefaults.colors(checkedTrackColor=Accent,checkedThumbColor=Background,uncheckedTrackColor=SurfaceVariant,uncheckedBorderColor=Outline))
+  Spacer(Modifier.width(8.dp));com.nihad64.rotam.ui.components.RotamSwitch(checked)
  }
 }
 @Composable
@@ -266,13 +267,13 @@ private fun ActionRow(icon:ImageVector,title:String,subtitle:String,action:Strin
 }
 
 @Composable
-private fun SettingsGroup(title:String,content:@Composable ColumnScope.()->Unit) {
+private fun SettingsGroup(title:String,tint:androidx.compose.ui.graphics.Color=Surface,content:@Composable ColumnScope.()->Unit) {
     Section(title)
-    Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(0.dp),content=content)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(tint).padding(horizontal=16.dp),content=content)
 }
 @Composable
 private fun SettingsLink(icon:ImageVector,title:String,subtitle:String,onClick:()->Unit) {
-    Row(Modifier.fillMaxWidth().clickable(onClick=onClick).padding(vertical=20.dp),verticalAlignment=Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clickable(onClick=onClick).padding(vertical=13.dp),verticalAlignment=Alignment.CenterVertically) {
         Icon(icon,null,tint=Accent,modifier=Modifier.size(28.dp))
         Spacer(Modifier.width(18.dp))
         Column(Modifier.weight(1f)) {
@@ -284,7 +285,7 @@ private fun SettingsLink(icon:ImageVector,title:String,subtitle:String,onClick:(
     }
 }
 @Composable
-private fun CloudSyncSection(status:CloudStatus,email:String?,onEnable:()->Unit,onDisable:()->Unit,onSync:()->Unit,onResolve:(Boolean)->Unit) {
+private fun CloudSyncSection(status:CloudStatus,email:String?,onEnable:()->Unit,onDisable:()->Unit,onSync:()->Unit,onResolve:(Boolean)->Unit,onChoices:(Map<RecordKey,Boolean>,List<SyncConflict>)->Unit) {
     Section("Cihazlar arası eşitleme")
     val title=when(status){
         CloudStatus.Off->"Planların bu cihazda."
@@ -292,7 +293,7 @@ private fun CloudSyncSection(status:CloudStatus,email:String?,onEnable:()->Unit,
         CloudStatus.DifferentAccount->"Bağlı hesabını kullan."
         CloudStatus.Working->"Planların eşitleniyor…"
         is CloudStatus.Current->"Planların güncel."
-        is CloudStatus.Review->"İki farklı değişiklik var."
+        is CloudStatus.Review->"Otomatik eşitleme açık."
         is CloudStatus.Error->"Eşitleme bekliyor."
     }
     SettingsHero(Modifier.fillMaxWidth()) {
@@ -305,38 +306,51 @@ private fun CloudSyncSection(status:CloudStatus,email:String?,onEnable:()->Unit,
             CloudStatus.DifferentAccount->"Bu cihazın kayıtları başka bir hesaba bağlı. Hesaplar arasında otomatik aktarım yapılmaz."
             CloudStatus.Working->"Yerel kayıtların kullanılmaya devam eder."
             is CloudStatus.Current->"Son eşitleme: "+java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT).format(java.util.Date(status.time))
-            is CloudStatus.Review->"Aynı kayıt başka cihazda da değişmiş. Aşağıdaki sürümleri incele ve korumak istediğini seç."
+            is CloudStatus.Review->"${status.conflicts.size} eski kayıt için seçim bekleniyor."
             is CloudStatus.Error->status.message
         },style=MaterialTheme.typography.bodyMedium,color=SubtleText)
         if(status==CloudStatus.Working){Spacer(Modifier.height(12.dp));LinearProgressIndicator(Modifier.fillMaxWidth())}
     }
     if(status is CloudStatus.Review){
+        var expanded by remember{mutableStateOf(false)}
+        TextButton(onClick={expanded=!expanded}){Text(if(expanded)"Ayrıntıları kapat"else"${status.conflicts.size} farklı kaydı incele")}
+        if(expanded){
+        var choices by remember(status.conflicts){mutableStateOf(mapOf<RecordKey,Boolean>())}
+        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){TextButton(onClick={choices=status.conflicts.associate{it.key to true}}){Text("Bu cihazın tümü")};TextButton(onClick={choices=status.conflicts.associate{it.key to false}}){Text("Diğer cihazın tümü")}}
+        PrimaryButton("Seçimleri uygula",{onChoices(choices,status.conflicts)},Modifier.fillMaxWidth(),enabled=choices.size==status.conflicts.size)
         status.conflicts.forEach { conflict->
             fun label(record:CloudRecord?):String {
                 if(record==null)return "Silinmiş kayıt"
                 val json=JSONObject(record.body)
+                if(conflict.key.kind==RecordKind.GOAL_LOG)return "${json.optString("amount")} ${json.optString("unit")} · ${json.optString("date")}"+(if(json.optBoolean("reversed"))" · Geri alındı"else"")
                 val name=when(conflict.key.kind){RecordKind.SERIES->json.getJSONObject("template").optString("title");RecordKind.MEMORY->json.optString("text").ifBlank{"Silinmiş hafıza"};else->json.optString("title")}
-                val date=json.optString("date","")
-                val outcome=if(json.optBoolean("isDeleted"))" · Silindi" else if(json.optBoolean("isCompleted"))" · Tamamlandı" else ""
-                return name+(if(date.isNotBlank())" · $date" else "")+outcome
+                val parts=mutableListOf(name)
+                json.optString("date").takeIf{it.isNotBlank()}?.let{parts+=it}
+                if(conflict.key.kind==RecordKind.GOAL){parts+="Hedef ${json.optString("targetCount")} · Dönem sonu ${json.optString("dueDate")}"}
+                if(conflict.key.kind==RecordKind.PLAN){
+                 parts+=if(json.optBoolean("isDeleted"))"Silindi"else if(json.optBoolean("isCompleted"))"Tamamlandı"else if(json.optBoolean("isSkipped"))"Yapılmadı"else"Bekliyor"
+                 if(json.optLong("focusSeconds")>0)parts+="Odak ${json.optLong("focusSeconds")/60} dk"
+                 val extra=runCatching{JSONObject(json.optString("extraData","{}"))}.getOrDefault(JSONObject());val history=extra.optJSONArray("outcomeHistory");history?.optJSONObject(history.length()-1)?.optString("at")?.takeIf{it.isNotBlank()}?.let{parts+="Son yanıt $it"}
+                }
+                return parts.joinToString(" · ")
             }
             Text("Bu cihaz: "+label(conflict.local),style=MaterialTheme.typography.bodyMedium)
             Text("Bulut: "+label(conflict.remote),style=MaterialTheme.typography.bodyMedium,color=SubtleText)
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){FilterChip(selected=choices[conflict.key]==true,onClick={choices=choices+(conflict.key to true)},label={Text("Bu cihaz")});FilterChip(selected=choices[conflict.key]==false,onClick={choices=choices+(conflict.key to false)},label={Text("Diğer cihaz")})}
         }
-        PrimaryButton("Bu cihazdaki sürümleri koru",{onResolve(true)},Modifier.fillMaxWidth())
-        OutlinedButton(onClick={onResolve(false)},modifier=Modifier.fillMaxWidth()){Text("Buluttaki sürümleri kullan")}
-        Text("Seçimin yalnız çakışan kayıtlara uygulanır. Diğer değişiklikler birleştirilir.",color=SubtleText,style=MaterialTheme.typography.bodySmall)
+        Text("Diğer kayıtlar otomatik eşitlenmeye devam eder.",color=SubtleText,style=MaterialTheme.typography.bodySmall)
+        }
     }
     if(status==CloudStatus.Off)PrimaryButton("Eşitlemeyi etkinleştir",onEnable,Modifier.fillMaxWidth(),enabled=email!=null)
     else {
-        OutlinedButton(onClick=onSync,enabled=status!=CloudStatus.Working&&status !is CloudStatus.Review,modifier=Modifier.fillMaxWidth()){Text("Şimdi eşitle")}
+        OutlinedButton(onClick=onSync,enabled=status!=CloudStatus.Working,modifier=Modifier.fillMaxWidth()){Text("Şimdi eşitle")}
         TextButton(onClick=onDisable){Text("Eşitlemeyi durdur")}
     }
 }
 
 @Composable
 private fun SettingsHero(modifier:Modifier=Modifier,content:@Composable ColumnScope.()->Unit) {
- Column(modifier.clip(RoundedCornerShape(topStart=28.dp,topEnd=28.dp,bottomStart=28.dp,bottomEnd=52.dp)).background(Brush.linearGradient(listOf(HeroSurface,Surface))).padding(24.dp),content=content)
+ Column(modifier.clip(RoundedCornerShape(18.dp)).background(HeroSurface).padding(14.dp),content=content)
 }
 
 @Composable private fun PreferenceSyncSection(status:CloudStatus,enabled:Boolean,onEnable:()->Unit,onDisable:()->Unit,onSync:()->Unit,onResolve:(Boolean)->Unit){
@@ -362,4 +376,60 @@ private fun SettingsHero(modifier:Modifier=Modifier,content:@Composable ColumnSc
  }
  if(!enabled)OutlinedButton(onClick=onEnable,modifier=Modifier.fillMaxWidth()){Text("Tercihlerimi de eşitle")}
  else {Row{TextButton(onClick=onSync,enabled=status !is CloudStatus.Working&&status !is CloudStatus.Review){Text("Şimdi eşitle")};TextButton(onClick=onDisable){Text("Tercih eşitlemesini durdur")}}}
+}
+
+@Composable
+private fun GeminiVoiceSample() {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    var playback by remember { mutableStateOf<Job?>(null) }
+    var error by remember { mutableStateOf(false) }
+    var preparing by remember { mutableStateOf(false) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _,event -> if(event==Lifecycle.Event.ON_STOP)playback?.cancel() }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer); playback?.cancel() }
+    }
+    val prefs=remember(ctx){ctx.getSharedPreferences("rotam_voice",0)}
+    var voice by remember { mutableStateOf(prefs.getString("voice","Kore")?:"Kore") }
+    var voices by remember {mutableStateOf(false)}
+    Box{
+        DetailRow("Okuma sesi",voice){voices=true}
+        DropdownMenu(voices,{voices=false}){
+            com.nihad64.rotam.ui.ai.rotamVoices.forEach{choice->
+                DropdownMenuItem(text={Text(choice)},trailingIcon={if(choice==voice)Icon(Icons.Outlined.Check,"Seçili")},onClick={
+                    playback?.cancel();voice=choice;prefs.edit().putString("voice",choice).apply();voices=false;error=false
+                })
+            }
+        }
+    }
+    ActionRow(Icons.Outlined.RecordVoiceOver,"Rotam AI sesi","Rotam AI yanıtlarının sesini dinle.",
+        if(playback==null)"Dinle" else if(preparing)"İptal" else "Durdur") {
+        if(playback!=null) playback?.cancel() else {
+            error=false
+            preparing=true
+            playback=scope.launch {
+                try { com.nihad64.rotam.ui.ai.readWithGemini(ctx,com.nihad64.rotam.ui.ai.voiceSampleText){preparing=false} }
+                catch(cancel:CancellationException){throw cancel}
+                catch(failure:Exception){error=true}
+                finally {playback=null}
+            }
+        }
+    }
+    if(error)Text("Rotam AI sesine ulaşılamadı. Tekrar deneyebilirsin.",color=Danger)
+}
+
+/** Only the verified developer queries this inbox; Firestore independently enforces it. */
+@Composable private fun DeveloperInbox(owner:String){
+ var rows by remember(owner){mutableStateOf(listOf<com.google.firebase.firestore.DocumentSnapshot>())};var error by remember(owner){mutableStateOf<String?>(null)};var loading by remember(owner){mutableStateOf(true)}
+ DisposableEffect(owner){val registration=com.google.firebase.firestore.FirebaseFirestore.getInstance().collectionGroup("bugReports").orderBy("createdAt",com.google.firebase.firestore.Query.Direction.DESCENDING).limit(50).addSnapshotListener{snapshot,failure->loading=false;error=if(failure!=null)"Gelen kutusuna bağlanılamadı. İnternet bağlantısını kontrol et."else null;rows=snapshot?.documents.orEmpty()};onDispose{registration.remove();rows=emptyList()}}
+ Text("Geliştirici gelen kutusu",style=MaterialTheme.typography.headlineSmall)
+ if(loading)CircularProgressIndicator()
+ error?.let{Text(it,color=Danger)}
+ if(!loading&&error==null&&rows.isEmpty())Text("Henüz rapor yok.",color=SubtleText)
+ rows.forEach{row->RotamCard(Modifier.fillMaxWidth()){
+  Text(row.getString("message").orEmpty(),style=MaterialTheme.typography.bodyLarge)
+  Text(listOfNotNull(row.getString("version"),row.getTimestamp("createdAt")?.toDate()?.let{java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.MEDIUM,java.text.DateFormat.SHORT).format(it)}).joinToString(" · "),style=MaterialTheme.typography.labelMedium,color=SubtleText)
+ }}
 }

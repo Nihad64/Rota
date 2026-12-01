@@ -21,7 +21,7 @@ func configs(_ n:Int,_ values:[String:Any])->String{
  }
  return add(n+2,["isa":"XCConfigurationList","buildConfigurations":children,"defaultConfigurationIsVisible":0,"defaultConfigurationName":"Release"])
 }
-let global=configs(100,["SDKROOT":"iphoneos","IPHONEOS_DEPLOYMENT_TARGET":"17.0","SWIFT_VERSION":"6.0","CLANG_ENABLE_MODULES":"YES","ENABLE_USER_SCRIPT_SANDBOXING":"YES","CODE_SIGN_STYLE":"Automatic","TARGETED_DEVICE_FAMILY":"1,2","MARKETING_VERSION":"3.1.0","CURRENT_PROJECT_VERSION":"46"])
+let global=configs(100,["SDKROOT":"iphoneos","SUPPORTS_MACCATALYST":"YES","DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER":"NO","MACOSX_DEPLOYMENT_TARGET":"14.0","IPHONEOS_DEPLOYMENT_TARGET":"17.0","SWIFT_VERSION":"6.0","CLANG_ENABLE_MODULES":"YES","ENABLE_USER_SCRIPT_SANDBOXING":"YES","CODE_SIGN_STYLE":"Automatic","TARGETED_DEVICE_FAMILY":"1,2","MARKETING_VERSION":"3.6.0","CURRENT_PROJECT_VERSION":"69"])
 let groups=[(20,"Rotam"),(21,"RotamTests"),(22,"RotamUITests"),(23,"RotamWidget"),(24,"Rotam/Core")]
 for (n,path) in groups{
  var s:[String:Any]=["isa":"PBXFileSystemSynchronizedRootGroup","path":path,"sourceTree":"<group>"]
@@ -38,7 +38,8 @@ for i in 0..<4{
  add(30+n,["isa":"PBXFileReference","explicitFileType":i==0 ? "wrapper.application":i==3 ? "wrapper.app-extension":"wrapper.cfbundle","path":"\(name).\(suffixes[i])","sourceTree":"BUILT_PRODUCTS_DIR"])
  for (offset,kind) in [(40,"PBXSourcesBuildPhase"),(50,"PBXResourcesBuildPhase"),(60,"PBXFrameworksBuildPhase")]{add(offset+n,["isa":kind,"buildActionMask":2147483647,"files":[],"runOnlyForDeploymentPostprocessing":0])}
  var settings:[String:Any]=["PRODUCT_NAME":"$(TARGET_NAME)","PRODUCT_BUNDLE_IDENTIFIER":i==0 ? "com.rota.app":"com.rota.app.\(i==3 ? "widget":i==2 ? "uitests":"tests")","GENERATE_INFOPLIST_FILE":"YES"]
- if i==0||i==3{settings["INFOPLIST_FILE"]="\(name)/Info.plist";settings["CODE_SIGN_ENTITLEMENTS"]="\(name)/\(name).entitlements"}
+ if i==3{settings["SUPPORTED_PLATFORMS"]="iphoneos iphonesimulator macosx";settings["SDK_VARIANT[sdk=macosx*]"]="macos";settings["SUPPORTS_MACCATALYST"]="NO"}
+ if i==0||i==3{settings["INFOPLIST_FILE"]="\(name)/Info.plist";settings["CODE_SIGN_ENTITLEMENTS"]="\(name)/\(name).entitlements";settings["CODE_SIGN_ENTITLEMENTS[sdk=macosx*]"]="MacSigning/\(name).entitlements"}
  if i==0{settings["ASSETCATALOG_COMPILER_APPICON_NAME"]="AppIcon";settings["OTHER_LDFLAGS"]=["$(inherited)","-ObjC"]}
  if i==1{settings["TEST_HOST"]="$(BUILT_PRODUCTS_DIR)/Rotam.app/Rotam";settings["BUNDLE_LOADER"]="$(TEST_HOST)"}
  if i==2{settings["TEST_TARGET_NAME"]="Rotam"}

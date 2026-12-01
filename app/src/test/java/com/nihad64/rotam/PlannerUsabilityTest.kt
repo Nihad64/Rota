@@ -25,7 +25,7 @@ class PlannerUsabilityTest {
  @Test fun pastStartOnlyPrayerIsReviewedWithoutInventedEndOrFailure(){
   val prayer=Plan(id=1,title="Sabah namazı",date="2026-11-13",startTime="06:00",category="ibadet")
   val now=LocalDateTime.parse("2026-11-13T10:00")
-  assertFalse(PlanReviewPolicy.awaiting(prayer,now));assertTrue(PlanReviewPolicy.awaiting(prayer,now.plusDays(1)))
+  assertTrue(PlanReviewPolicy.awaiting(prayer,now));assertTrue(PlanReviewPolicy.awaiting(prayer,now.plusDays(1)))
   assertNull(prayer.endTime);assertEquals(PlanOutcome.Status.UNKNOWN,PlanOutcome.status(prayer))
   assertFalse(PlanReviewPolicy.awaiting(prayer.copy(startTime="19:00"),now))
   assertFalse(PlanReviewPolicy.awaiting(prayer.copy(endTime="11:00"),now))

@@ -156,5 +156,70 @@ class PreferenceRules(SnapshotRules):
         valid['payload'] = {'bytesValue': base64.b64encode(b'x' * 16384).decode()}
         self.assertEqual(200, write(self.path, valid, self.uid))
 
+
+class ReportRules(unittest.TestCase):
+    def setUp(self):
+        self.uid = 'report-' + self._testMethodName
+        self.report_id = '12345678-1234-1234-1234-123456789abc'
+        self.path = f'users/{self.uid}/bugReports/{self.report_id}'
+        self.quota = f'users/{self.uid}/reportQuota/state'
+
+    def send(self, actor=None, changes=None, quota_changes=None):
+        data = {'message': {'stringValue': 'Synthetic issue'}, 'version': {'stringValue': 'test'}}
+        data.update(changes or {})
+        q = {'lastReportId': {'stringValue': self.report_id}}
+        q.update(quota_changes or {})
+        writes = []
+        for path, value, field in [(self.path, data, 'createdAt'), (self.quota, q, 'lastReportAt')]:
+            writes.append({'update': {'name': f'projects/{PROJECT}/databases/(default)/documents/{path}', 'fields': value},
+                           'updateTransforms': [{'fieldPath': field, 'setToServerValue': 'REQUEST_TIME'}]})
+        return request('POST', ':commit', actor, {'writes': writes})[0]
+
+    def test_owner_submits_atomic_report_and_private_receipt(self):
+        self.assertEqual(200, self.send(self.uid))
+        self.assertEqual(200, request('GET', '/' + self.quota, self.uid)[0])
+        self.assertEqual(403, request('GET', '/' + self.path, self.uid)[0])
+        self.assertEqual(403, request('GET', '/' + self.quota, 'other-user')[0])
+        self.assertEqual(403, request('DELETE', '/' + self.quota, self.uid)[0])
+        self.assertEqual(403, request('DELETE', '/' + self.path, self.uid)[0])
+
+    def test_signed_out_other_user_and_missing_receipt_are_denied(self):
+        for actor in [None, 'other-user']:
+            self.assertEqual(403, self.send(actor))
+        data = {'message': {'stringValue': 'Synthetic'}, 'version': {'stringValue': 'test'},
+                'createdAt': {'timestampValue': '2026-11-01T00:00:00Z'}}
+        self.assertEqual(403, write(self.path, data, self.uid, server_time=False))
+
+    def test_report_field_types_sizes_and_privileges_are_rejected(self):
+        for changes in [{'role': {'stringValue': 'admin'}}, {'email': {'stringValue': 'private@example.com'}},
+                        {'version': {'stringValue': ''}}, {'message': {'integerValue': '7'}},
+                        {'message': {'stringValue': ''}}, {'message': {'stringValue': 'x' * 4001}},
+                        {'version': {'stringValue': 'v' * 33}}]:
+            with self.subTest(changes=list(changes)):
+                self.assertEqual(403, self.send(self.uid, changes))
+        self.assertEqual(403, self.send(self.uid, quota_changes={'role': {'stringValue': 'admin'}}))
+
+    def test_cooldown_and_receipt_binding_prevent_report_flood(self):
+        self.assertEqual(200, self.send(self.uid))
+        self.report_id = '22345678-1234-1234-1234-123456789abc'
+        self.path = f'users/{self.uid}/bugReports/{self.report_id}'
+        self.assertEqual(403, self.send(self.uid))
+        self.assertEqual(403, request('GET', '/' + self.path, self.uid)[0])
+
+class DeveloperInboxRules(unittest.TestCase):
+    setUp = ReportRules.setUp
+    send = ReportRules.send
+    def test_only_developer_can_read_reports_and_collection_group(self):
+        self.assertEqual(200, self.send(self.uid))
+        developer = "f3ojgRJrPGU7p8zTOO8Gytaun9f2"
+        self.assertEqual(200, request('GET', '/' + self.path, developer)[0])
+        for actor in [None, self.uid, 'other-user']:
+            self.assertEqual(403, request('GET', '/' + self.path, actor)[0])
+        query = {'structuredQuery': {'from': [{'collectionId': 'bugReports', 'allDescendants': True}], 'orderBy': [{'field': {'fieldPath': 'createdAt'}, 'direction': 'DESCENDING'}], 'limit': 50}}
+        self.assertEqual(200, request('POST', ':runQuery', developer, query)[0])
+        self.assertEqual(403, request('POST', ':runQuery', self.uid, query)[0])
+        self.assertEqual(403, request('DELETE', '/' + self.path, developer)[0])
+        self.assertEqual(403, write(self.path, {'role': {'stringValue':'developer'}}, developer, server_time=False))
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

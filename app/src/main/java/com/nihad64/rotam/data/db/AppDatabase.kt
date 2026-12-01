@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface PlanDao {
+ @Query("SELECT occurrenceKey FROM plans WHERE seriesId=:seriesId AND occurrenceKey IS NOT NULL")
+ suspend fun existingKeys(seriesId:Long):List<String>
+
  @Query("SELECT * FROM plans WHERE isDeleted=0 ORDER BY date DESC") fun observeAll(): Flow<List<Plan>>
  @Query("SELECT * FROM plans ORDER BY id") fun observeSyncRecords():Flow<List<Plan>>
  @Query("SELECT * FROM plans") suspend fun all(): List<Plan>
@@ -79,8 +82,16 @@ interface GoalDao {
  @Query("DELETE FROM memories") suspend fun clear()
  @Query("DELETE FROM memories WHERE cloudApproved=1 AND (:owner IS NULL OR ownerUid=:owner)") suspend fun clearCloudApproved(owner:String?)
 }
-@Database(entities = [Plan::class, Goal::class, PlanSeries::class,UserMemory::class], version = 4, exportSchema = true)
+@Dao interface GoalRecordDao {
+ @Query("SELECT * FROM goal_records") suspend fun all():List<com.nihad64.rotam.data.model.GoalRecord>
+ @Query("SELECT * FROM goal_records") fun observeAll():Flow<List<com.nihad64.rotam.data.model.GoalRecord>>
+ @Query("SELECT * FROM goal_records WHERE uid=:uid") suspend fun byUid(uid:String):com.nihad64.rotam.data.model.GoalRecord?
+ @Insert(onConflict=OnConflictStrategy.REPLACE) suspend fun save(record:com.nihad64.rotam.data.model.GoalRecord)
+ @Query("DELETE FROM goal_records") suspend fun clear()
+}
+@Database(entities = [Plan::class, Goal::class, PlanSeries::class,UserMemory::class,com.nihad64.rotam.data.model.GoalRecord::class], version = 5, exportSchema = true)
 abstract class AppDatabase : RoomDatabase() {
+    abstract fun goalRecordDao():GoalRecordDao
     abstract fun memoryDao():MemoryDao
     abstract fun seriesDao():SeriesDao
     abstract fun planDao(): PlanDao
@@ -90,7 +101,7 @@ abstract class AppDatabase : RoomDatabase() {
         @Volatile private var instance: AppDatabase? = null
         fun get(context: Context): AppDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, AppDatabase::class.java, "rotam.db")
-                .addMigrations(Migrations.V1_2,Migrations.V2_3,Migrations.V3_4)
+                .addMigrations(Migrations.V1_2,Migrations.V2_3,Migrations.V3_4,Migrations.V4_5)
                 .build().also { instance = it }
         }
     }

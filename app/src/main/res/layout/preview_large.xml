@@ -1,0 +1,316 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ android:id="@+id/month_widget" android:layout_width="match_parent" android:layout_height="match_parent"
+ android:background="@drawable/widget_background" android:padding="14dp" android:orientation="vertical">
+ <TextView android:id="@+id/widget_heading" android:text="Kasım 2026" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold"/>
+ <LinearLayout android:id="@+id/month_weeks" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="vertical">
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="Pzt" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="Sal" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="Çar" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="Per" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="Cum" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="Cmt" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="Paz" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+</LinearLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="1" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+</LinearLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="2" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="3" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="●" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="4" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="5" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="6" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="7" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="8" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+</LinearLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="9" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="●●" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="10" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="11" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="12" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="13" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="●●●" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="14" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="15" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+</LinearLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="16" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="17" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="18" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="19" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="20" style="@style/MonthDate" android:background="@drawable/widget_month_square_dark"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="●●" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="21" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="22" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+</LinearLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="23" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="24" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="25" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="26" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="27" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="●" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="28" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="29" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+</LinearLayout>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="30" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+    <FrameLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+        <TextView android:text="" style="@style/MonthDate"/>
+        <FrameLayout android:layout_width="match_parent" android:layout_height="29dp" android:layout_gravity="center" android:importantForAccessibility="noHideDescendants">
+            <TextView android:text="" style="@style/WeekLoad" android:layout_gravity="bottom|center_horizontal" android:gravity="bottom" android:textSize="8sp"/>
+        </FrameLayout>
+    </FrameLayout>
+</LinearLayout>
+ </LinearLayout>
+ <include layout="@layout/widget_agenda_line"/>
+</LinearLayout>
