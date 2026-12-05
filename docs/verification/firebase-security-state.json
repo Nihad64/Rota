@@ -1,0 +1,24 @@
+{
+  "project": "rotam-nihad64",
+  "firebaseAuthRequired": true,
+  "appCheckEnforcement": "ENFORCED",
+  "providers": {
+    "gemini-developer-api": true,
+    "gemini-agent-platform-api": false
+  },
+  "monitoring": {
+    "state": false,
+    "sample-rate-percentage": 100
+  },
+  "billingEnabled": false,
+  "model": "gemini-3.5-flash-lite",
+  "automaticModelFallback": false,
+  "verifiedAt": "2026-11-28",
+  "aiPerUserPerRegionRPM": 30,
+  "verificationScope": {
+    "firestoreRules": "live rules compared and emulator matrix",
+    "firebaseAiAuth": "live config and unauthenticated negative requests",
+    "firebaseAiAppCheck": "live service enforcement read; no bypass configured",
+    "clientApiKeys": "Firebase API allowlist; no direct generativelanguage target"
+  }
+}

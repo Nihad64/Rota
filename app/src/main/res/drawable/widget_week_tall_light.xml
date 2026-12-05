@@ -1,0 +1,3 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:gravity="center" android:width="50dp" android:height="78dp" android:drawable="@drawable/widget_week_today_light"/>
+</layer-list>

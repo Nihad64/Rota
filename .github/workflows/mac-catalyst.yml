@@ -1,0 +1,32 @@
+name: Rotam for Mac
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/rotam-mac]
+    paths: ['ios/**', '.github/workflows/mac-catalyst.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify project and portable planner
+        run: |
+          swift scripts/ios/verify_project.swift
+          swift test --package-path ios
+      - name: Compile the desktop app and widget
+        run: |
+          xcodebuild -quiet -project ios/Rotam.xcodeproj -scheme Rotam \
+            -destination 'platform=macOS,variant=Mac Catalyst' -configuration Release \
+            -derivedDataPath "$RUNNER_TEMP/RotamMac" \
+            -onlyUsePackageVersionsFromResolvedFile CODE_SIGNING_ALLOWED=NO build
+      - name: Package the unsigned build for verification
+        run: |
+          ditto -c -k --keepParent "$RUNNER_TEMP/RotamMac/Build/Products/Release-maccatalyst/Rotam.app" "$RUNNER_TEMP/Rotam-Mac.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rotam-Mac-unsigned
+          path: ${{ runner.temp }}/Rotam-Mac.zip
+          retention-days: 7
